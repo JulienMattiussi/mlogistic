@@ -138,7 +138,7 @@ Les tests e2e n'utilisent aucun vrai compte : un faux Google répond depuis des 
 |                              | Client Web                             | Client Android                                                |
 | ---------------------------- | -------------------------------------- | ------------------------------------------------------------- |
 | Type                         | Application Web                        | Android                                                       |
-| Nom                          | `mLogistic web`                        | `mLogistic Android`                                           |
+| Nom                          | `mLogistic web`                        | `mLogistic Android release`                                   |
 | Origine JavaScript autorisée | `http://localhost:4250`                |                                                               |
 | URI de redirection autorisé  | `http://localhost:4250/` (avec le `/`) |                                                               |
 | Nom du package               |                                        | `dev.yavadeus.mlogistic`                                      |
