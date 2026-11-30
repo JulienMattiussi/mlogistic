@@ -1,0 +1,29 @@
+<!-- Generated shapes: an M drawn in the presence sheet's colors on a spreadsheet grid. `make icons` renders it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <rect width="108" height="108" rx="24" fill="#0f172a"/>
+  <rect x="12" y="12" width="14" height="14" rx="2.5" fill="#b7e1cd"/>
+  <rect x="29.5" y="12" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="47" y="12" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="64.5" y="12" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="82" y="12" width="14" height="14" rx="2.5" fill="#a4c2f4"/>
+  <rect x="12" y="29.5" width="14" height="14" rx="2.5" fill="#b7e1cd"/>
+  <rect x="29.5" y="29.5" width="14" height="14" rx="2.5" fill="#f4cccc"/>
+  <rect x="47" y="29.5" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="64.5" y="29.5" width="14" height="14" rx="2.5" fill="#f9cb9c"/>
+  <rect x="82" y="29.5" width="14" height="14" rx="2.5" fill="#a4c2f4"/>
+  <rect x="12" y="47" width="14" height="14" rx="2.5" fill="#b7e1cd"/>
+  <rect x="29.5" y="47" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="47" y="47" width="14" height="14" rx="2.5" fill="#ffd966"/>
+  <rect x="64.5" y="47" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="82" y="47" width="14" height="14" rx="2.5" fill="#a4c2f4"/>
+  <rect x="12" y="64.5" width="14" height="14" rx="2.5" fill="#b7e1cd"/>
+  <rect x="29.5" y="64.5" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="47" y="64.5" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="64.5" y="64.5" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="82" y="64.5" width="14" height="14" rx="2.5" fill="#a4c2f4"/>
+  <rect x="12" y="82" width="14" height="14" rx="2.5" fill="#b7e1cd"/>
+  <rect x="29.5" y="82" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="47" y="82" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="64.5" y="82" width="14" height="14" rx="2.5" fill="#334155"/>
+  <rect x="82" y="82" width="14" height="14" rx="2.5" fill="#a4c2f4"/>
+</svg>

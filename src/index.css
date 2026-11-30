@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+@import './theme.css';
+
+@theme {
+  --animate-screen-in: screen-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-screen-out: screen-in 280ms cubic-bezier(0.4, 0, 0.8, 0.2) reverse both;
+  --animate-screen-behind: screen-behind 280ms ease-out both;
+  --animate-screen-from-behind: screen-behind 280ms ease-out reverse both;
+  --animate-month-next: month-next 220ms ease-out both;
+  --animate-month-prev: month-prev 220ms ease-out both;
+
+  @keyframes screen-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  /* The covered screen drifts a little and dims, as on Android. */
+  @keyframes screen-behind {
+    to {
+      transform: translateX(-20%);
+      opacity: 0.5;
+    }
+  }
+  @keyframes month-next {
+    from {
+      transform: translateX(25%);
+      opacity: 0;
+    }
+  }
+  @keyframes month-prev {
+    from {
+      transform: translateX(-25%);
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 1ms !important;
+  }
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-bg text-fg antialiased;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Tailwind v4 no longer sets cursor:pointer on buttons. */
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}

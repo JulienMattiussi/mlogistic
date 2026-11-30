@@ -1,0 +1,117 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { isAdmin, useAuth, type GoogleUser } from '@/features/auth'
+import { Button } from '@/components/ui/Button'
+import {
+  BikeIcon,
+  BuildingIcon,
+  CalendarIcon,
+  GearIcon,
+  LogoutIcon,
+  SaveIcon,
+  UserIcon,
+} from '@/components/ui/icons'
+import { Screen } from '@/components/ui/Screen'
+import { TextField } from '@/components/ui/TextField'
+import { UrlField } from '@/components/ui/UrlField'
+import { useLeaveGuard } from '@/lib/leaveGuard'
+import { navigate } from '@/lib/useHashPath'
+import { paths } from '@/paths'
+import { DiscordSection } from './DiscordSection'
+import { NotificationsSection } from './NotificationsSection'
+import { OfficeIpsField } from './OfficeIpsField'
+import { SettingsSection } from './SettingsSection'
+import { PresenceSheetsField } from './PresenceSheetsField'
+import { hasErrors, trimmed, validateSettings, type Settings, type TextSetting } from './settings'
+import { saveSettings, useSettings } from './useSettings'
+
+interface Props {
+  user: GoogleUser
+  /** The bike recap's message as it will read (from the bike feature, which depends on this one). */
+  renderRecapPreview: (message: string, name: string) => ReactNode
+}
+
+export function SettingsScreen({ user, renderRecapPreview }: Props) {
+  const saved = useSettings()
+  const { signOut } = useAuth()
+  const [draft, setDraft] = useState<Settings>(() =>
+    saved.presenceSheets.length
+      ? saved
+      : { ...saved, presenceSheets: [{ year: new Date().getFullYear(), url: '' }] },
+  )
+  const errors = validateSettings(draft)
+  const changed = JSON.stringify(trimmed(draft)) !== JSON.stringify(saved)
+  const valid = !hasErrors(errors)
+  useLeaveGuard(changed, 'Quitter les réglages sans enregistrer tes changements ?')
+
+  const set = (key: TextSetting) => (value: string) => setDraft({ ...draft, [key]: value })
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    if (!valid) return
+    saveSettings(trimmed(draft))
+    navigate(paths.home)
+  }
+
+  return (
+    <Screen title="Réglages" icon={<GearIcon className="size-6" />} backTo={paths.home}>
+      <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col gap-4">
+        <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4">
+          <SettingsSection title="Présence" icon={<CalendarIcon className="size-5" />}>
+            <PresenceSheetsField
+              sheets={draft.presenceSheets}
+              errors={errors.presenceSheets}
+              onChange={(presenceSheets) => setDraft({ ...draft, presenceSheets })}
+            />
+            <TextField
+              label="Mon nom dans le Sheet"
+              autoComplete="name"
+              placeholder={user.name}
+              value={draft.presenceName}
+              onChange={set('presenceName')}
+              hint="Tel qu’écrit en colonne A. Vide : ton nom Google."
+            />
+          </SettingsSection>
+          <SettingsSection title="Vélo" icon={<BikeIcon className="size-5" />}>
+            <UrlField
+              label="Sheet vélo"
+              placeholder="https://docs.google.com/spreadsheets/d/..."
+              value={draft.bikeSheetUrl}
+              onChange={set('bikeSheetUrl')}
+              error={errors.bikeSheetUrl}
+              hint="Le classeur des indemnités kilométriques vélo."
+            />
+          </SettingsSection>
+          <DiscordSection
+            draft={draft}
+            onChange={(patch) => setDraft({ ...draft, ...patch })}
+            preview={renderRecapPreview(draft.recapMessage, draft.presenceName.trim() || user.name)}
+          />
+          <NotificationsSection
+            draft={draft}
+            admin={isAdmin(user.email)}
+            onChange={(patch) => setDraft({ ...draft, ...patch })}
+          />
+          <SettingsSection title="Bureau Marmelab" icon={<BuildingIcon className="size-5" />}>
+            <OfficeIpsField
+              ips={draft.officeIps}
+              onChange={(officeIps) => setDraft({ ...draft, officeIps })}
+            />
+          </SettingsSection>
+          <SettingsSection title="Compte" icon={<UserIcon className="size-5" />}>
+            <div className="flex flex-col items-center gap-3">
+              <p className="max-w-full truncate text-muted">{user.email}</p>
+              <Button size="sm" onClick={() => void signOut()}>
+                <LogoutIcon />
+                Se déconnecter
+              </Button>
+            </div>
+          </SettingsSection>
+        </div>
+        <Button type="submit" variant="primary" disabled={!valid || !changed}>
+          <SaveIcon />
+          Enregistrer
+        </Button>
+      </form>
+    </Screen>
+  )
+}

@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1.7
+# Builds the signed release APK without any Android tooling on the host: `make apk`.
+# The release key comes in as BuildKit secrets, never in an image layer.
+
+# 1. Web build, copied into the Android project by Capacitor.
+FROM node:26-bookworm-slim AS web
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
+COPY . .
+RUN npm run build && npx cap sync android
+
+# 2. JDK + Android SDK. Versions follow android/variables.gradle (compileSdkVersion)
+#    and android/app/capacitor.build.gradle (Java version).
+FROM eclipse-temurin:21-jdk-noble AS android-sdk
+ARG CMDLINE_TOOLS_VERSION=13114758
+ARG ANDROID_PLATFORM=36
+ARG BUILD_TOOLS=36.0.0
+ENV ANDROID_HOME=/opt/android-sdk
+ENV PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin
+RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL -o /tmp/tools.zip \
+      https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS_VERSION}_latest.zip \
+    && mkdir -p $ANDROID_HOME/cmdline-tools \
+    && unzip -q /tmp/tools.zip -d $ANDROID_HOME/cmdline-tools \
+    && mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest \
+    && rm /tmp/tools.zip
+RUN yes | sdkmanager --licenses > /dev/null \
+    && sdkmanager "platforms;android-${ANDROID_PLATFORM}" "build-tools;${BUILD_TOOLS}" "platform-tools"
+
+# 3. Gradle build, versioned from git by `make apk` (.git stays out of the
+#    image). node_modules comes along: the Android project references
+#    the Capacitor native code in node_modules/@capacitor/android.
+FROM android-sdk AS apk
+ARG VERSION_CODE=1
+ARG VERSION_NAME=dev
+COPY --from=web /app /app
+WORKDIR /app/android
+RUN --mount=type=cache,target=/root/.gradle \
+    --mount=type=secret,id=keystore,required=true \
+    --mount=type=secret,id=keystore_password,required=true \
+    ./gradlew assembleRelease --no-daemon \
+      -PversionCode=${VERSION_CODE} -PversionName=${VERSION_NAME} \
+      -PreleaseStoreFile=/run/secrets/keystore \
+      -PreleaseStorePassword="$(cat /run/secrets/keystore_password)"
+
+# 4. Only the APK is exported to the host (build/).
+FROM scratch AS export
+COPY --from=apk /app/android/app/build/outputs/apk/release/app-release.apk /mlogistic.apk

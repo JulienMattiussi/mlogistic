@@ -1,0 +1,28 @@
+<!-- Generated shapes: an M drawn in the presence sheet's colors on a spreadsheet grid. `make icons` renders it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <rect x="23" y="23" width="10" height="10" rx="2" fill="#b7e1cd"/>
+  <rect x="36" y="23" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="49" y="23" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="62" y="23" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="75" y="23" width="10" height="10" rx="2" fill="#a4c2f4"/>
+  <rect x="23" y="36" width="10" height="10" rx="2" fill="#b7e1cd"/>
+  <rect x="36" y="36" width="10" height="10" rx="2" fill="#f4cccc"/>
+  <rect x="49" y="36" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="62" y="36" width="10" height="10" rx="2" fill="#f9cb9c"/>
+  <rect x="75" y="36" width="10" height="10" rx="2" fill="#a4c2f4"/>
+  <rect x="23" y="49" width="10" height="10" rx="2" fill="#b7e1cd"/>
+  <rect x="36" y="49" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="49" y="49" width="10" height="10" rx="2" fill="#ffd966"/>
+  <rect x="62" y="49" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="75" y="49" width="10" height="10" rx="2" fill="#a4c2f4"/>
+  <rect x="23" y="62" width="10" height="10" rx="2" fill="#b7e1cd"/>
+  <rect x="36" y="62" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="49" y="62" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="62" y="62" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="75" y="62" width="10" height="10" rx="2" fill="#a4c2f4"/>
+  <rect x="23" y="75" width="10" height="10" rx="2" fill="#b7e1cd"/>
+  <rect x="36" y="75" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="49" y="75" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="62" y="75" width="10" height="10" rx="2" fill="#334155"/>
+  <rect x="75" y="75" width="10" height="10" rx="2" fill="#a4c2f4"/>
+</svg>

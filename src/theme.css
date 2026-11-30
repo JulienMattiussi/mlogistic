@@ -1,0 +1,42 @@
+/*
+ * Semantic color tokens. Components use only these (bg-bg, text-fg,
+ * bg-accent...), never raw colors, so a re-theme happens here only.
+ */
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface-2: #334155;
+  --fg: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #475569;
+  --accent: #38bdf8;
+  --accent-strong: #7dd3fc;
+  --on-accent: #0f172a;
+  --danger: #ef4444;
+  /* Presence codes: the colors of the sheet's conditional formatting (S and anything else: its yellow). */
+  --code-p: #b7e1cd;
+  --code-t: #f4cccc;
+  --code-a: #a4c2f4;
+  --code-d: #f9cb9c;
+  --code-s: #ffd966;
+  --on-code: #0f172a;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-code-p: var(--code-p);
+  --color-code-t: var(--code-t);
+  --color-code-a: var(--code-a);
+  --color-code-d: var(--code-d);
+  --color-code-s: var(--code-s);
+  --color-on-code: var(--on-code);
+}

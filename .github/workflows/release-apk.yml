@@ -1,0 +1,46 @@
+# Builds the APK and publishes it as a GitHub release, on every pushed tag:
+#   git tag v1.2 && git push origin v1.2
+# Same recipe as on the desktop (`make apk`, in Docker), signed with the
+# release key from the repository secrets MLOGISTIC_KEYSTORE_BASE64 (the
+# .jks file, base64) and MLOGISTIC_KEYSTORE_PASSWORD: it installs over the
+# app already on the phone.
+name: Release APK
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the version comes from git: commit count and tag
+
+      # Docker layers (Android SDK included) cached between releases.
+      - uses: docker/setup-buildx-action@v3
+      - uses: crazy-max/ghaction-github-runtime@v3
+
+      - name: Release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MLOGISTIC_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MLOGISTIC_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/release.password"
+
+      - run: >
+          make apk KEYSTORE="$RUNNER_TEMP/release.jks" KEYSTORE_PASSWORD_FILE="$RUNNER_TEMP/release.password"
+          APK_DOCKER_FLAGS="--cache-from type=gha --cache-to type=gha,mode=max"
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=mlogistic-${GITHUB_REF_NAME}.apk
+          cp build/mlogistic.apk "$apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" --title "$GITHUB_REF_NAME" --generate-notes
