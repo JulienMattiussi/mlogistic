@@ -8,6 +8,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
+ARG VERSION_CODE=1
+ARG VERSION_NAME=dev
+ARG BUILD_TIME=
+ENV APP_VERSION=${VERSION_NAME} APP_VERSION_CODE=${VERSION_CODE} APP_BUILD_TIME=${BUILD_TIME}
 RUN npm run build && npx cap sync android
 
 # 2. JDK + Android SDK. Versions follow android/variables.gradle (compileSdkVersion)

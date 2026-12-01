@@ -1,5 +1,11 @@
 import type { ConditionalFormat, GridRange } from '@/lib/google/tabs'
 
+/** A cell, 0-based. */
+export interface Cell {
+  row: number
+  column: number
+}
+
 /** The sheet's own colors for the codes; anything else typed gets the yellow. */
 const CODE_COLORS = [
   ['P', '#b7e1cd'],
@@ -25,35 +31,78 @@ function isCodeRule(rule: ConditionalFormat): boolean {
   const type = rule.booleanRule?.condition?.type
   const value = valueOf(rule)
   if (type === 'TEXT_EQ' || type === 'NUMBER_EQ') {
-    return CODE_COLORS.some(([code]) => code === value.toUpperCase())
+    return [...CODE_COLORS.map(([code]) => code), ...OTHER_LEGEND].includes(value.toUpperCase())
   }
   return type === 'CUSTOM_FORMULA' && /LEN\(TRIM\(/i.test(value)
 }
 
-const sameRange = (a: GridRange | undefined, b: GridRange) =>
-  a?.startRowIndex === b.startRowIndex &&
-  a?.endRowIndex === b.endRowIndex &&
-  a?.startColumnIndex === b.startColumnIndex &&
-  a?.endColumnIndex === b.endColumnIndex
+/** Bounds of a range, an open side meaning the sheet's edge. */
+const bounds = (range: GridRange) => ({
+  top: range.startRowIndex ?? 0,
+  bottom: range.endRowIndex ?? Infinity,
+  left: range.startColumnIndex ?? 0,
+  right: range.endColumnIndex ?? Infinity,
+})
 
-/** The five code rules, in order, each on the whole people block only. */
+function covers(range: GridRange, block: GridRange): boolean {
+  const outer = bounds(range)
+  const inner = bounds(block)
+  return (
+    outer.top <= inner.top &&
+    outer.bottom >= inner.bottom &&
+    outer.left <= inner.left &&
+    outer.right >= inner.right
+  )
+}
+
+/** The legend's other entries, yellow like anything that is not P/T/A/D. */
+const OTHER_LEGEND = ['S', '*']
+
+/**
+ * The legend's cell of each code (« P » next to « présentiel »..., and « S »,
+ * « * »): the first cell below the people block holding just that code.
+ */
+export function findLegend(grid: unknown[][], belowRow: number): Partial<Record<string, Cell>> {
+  const legend: Partial<Record<string, Cell>> = {}
+  grid.forEach((cells, row) => {
+    if (row < belowRow) return
+    cells?.forEach((value, column) => {
+      const text = typeof value === 'string' ? value.trim() : ''
+      const code = [...CODE_COLORS.map(([candidate]) => candidate), ...OTHER_LEGEND].find(
+        (candidate) => candidate === text,
+      )
+      if (code && !legend[code]) legend[code] = { row, column }
+    })
+  })
+  return legend
+}
+
+/** The five code rules: P, T, A, D, then the yellow for anything else. */
+const PLANNED = [
+  ...CODE_COLORS.map(([code, color]) => ({ type: 'TEXT_EQ', value: code, color })),
+  { type: 'CUSTOM_FORMULA', value: NOT_EMPTY, color: OTHER_COLOR },
+]
+
+/**
+ * The five code rules, in order, each covering the whole people block. They
+ * may reach further (the whole sheet, say). The legend is not theirs: it gets
+ * a plain fill (`legendFill`).
+ */
 function isClean(rules: ConditionalFormat[], block: GridRange): boolean {
   const codes = rules.filter(isCodeRule)
-  const expected = [...CODE_COLORS.map(([code]) => code), NOT_EMPTY.toUpperCase()]
   return (
-    codes.length === expected.length &&
+    codes.length === PLANNED.length &&
     codes.every(
       (rule, i) =>
-        rule.ranges?.length === 1 &&
-        sameRange(rule.ranges[0], block) &&
-        valueOf(rule).toUpperCase() === expected[i],
+        valueOf(rule).toUpperCase() === PLANNED[i]!.value.toUpperCase() &&
+        (rule.ranges ?? []).some((range) => covers(range, block)),
     )
   )
 }
 
-function rule(range: GridRange, type: string, value: string, color: string) {
+function rule(ranges: GridRange[], type: string, value: string, color: string) {
   return {
-    ranges: [range],
+    ranges,
     booleanRule: {
       condition: { type, values: [{ userEnteredValue: value }] },
       format: { backgroundColorStyle: { rgbColor: rgb(color) } },
@@ -62,9 +111,9 @@ function rule(range: GridRange, type: string, value: string, color: string) {
 }
 
 /**
- * Hand edits leave the code colors cut into pieces over odd ranges (or the
- * whole sheet). When they are not clean, only the code rules are replaced by
- * a clean set on the people block; the others (today's date...) stay.
+ * Hand edits leave the code colors cut into pieces, or missing. When they are
+ * not clean, only the code rules are replaced, by the five on the people
+ * block. The other rules (today's date...) stay.
  * before: the people block as the rules know it; after: once empty rows are gone.
  */
 export function colorRequests(
@@ -80,9 +129,44 @@ export function colorRequests(
     .map(({ index }) => index)
     .sort((a, b) => b - a)
     .map((index) => ({ deleteConditionalFormatRule: { sheetId, index } }))
-  const add = [
-    ...CODE_COLORS.map(([code, color]) => rule(after, 'TEXT_EQ', code, color)),
-    rule(after, 'CUSTOM_FORMULA', NOT_EMPTY, OTHER_COLOR),
-  ].map((clean, index) => ({ addConditionalFormatRule: { rule: clean, index } }))
+  const add = PLANNED.map(({ type, value, color }) => rule([after], type, value, color)).map(
+    (clean, index) => ({ addConditionalFormatRule: { rule: clean, index } }),
+  )
   return [...drop, ...add]
+}
+
+/**
+ * The legend's colors as a plain fill, every time: each code on its color,
+ * S and * in yellow. Not conditional: nothing to drift. `removed`: rows taken
+ * out of the people block in the same batch, which move the legend up.
+ */
+export function legendFill(
+  sheetId: number,
+  legend: Partial<Record<string, Cell>>,
+  removed = 0,
+): object[] {
+  const colors: [string, string][] = [
+    ...CODE_COLORS.map(([code, color]): [string, string] => [code, color]),
+    ...OTHER_LEGEND.map((code): [string, string] => [code, OTHER_COLOR]),
+  ]
+  return colors.flatMap(([code, color]) => {
+    const cell = legend[code]
+    if (!cell) return []
+    const row = cell.row - removed
+    return [
+      {
+        repeatCell: {
+          range: {
+            sheetId,
+            startRowIndex: row,
+            endRowIndex: row + 1,
+            startColumnIndex: cell.column,
+            endColumnIndex: cell.column + 1,
+          },
+          cell: { userEnteredFormat: { backgroundColorStyle: { rgbColor: rgb(color) } } },
+          fields: 'userEnteredFormat.backgroundColorStyle',
+        },
+      },
+    ]
+  })
 }

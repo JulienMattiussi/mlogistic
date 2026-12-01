@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { planChecks, type CheckInput } from '@/features/presence/admin/checks'
-import { colorRequests } from '@/features/presence/admin/colors'
+import { colorRequests, findLegend, legendFill } from '@/features/presence/admin/colors'
 import { peopleBlock } from '@/features/presence/month'
 import type { ConditionalFormat } from '@/lib/google/tabs'
 import { novemberGrid } from '../support/presenceGrid'
@@ -53,6 +53,7 @@ function input(overrides: Partial<CheckInput> = {}): CheckInput {
     presentRow: 6,
     presentFormulas: ['=IF(COUNTIFS(B4:B5, "=P")=0,"", COUNTIFS(B4:B5, "=P"))'],
     rules: cleanRules(5),
+    legend: {},
     ...overrides,
   }
 }
@@ -120,9 +121,40 @@ describe('planChecks', () => {
   })
 })
 
+/** One rectangle of the tab, 0-based, end excluded. */
+const cell = (top: number, bottom: number, left: number, right: number) => ({
+  sheetId: 9,
+  startRowIndex: top,
+  endRowIndex: bottom,
+  startColumnIndex: left,
+  endColumnIndex: right,
+})
+
 describe('colorRequests', () => {
-  it('leaves clean code colors alone', () => {
+  it('leaves clean code colors alone, even when they reach the whole sheet', () => {
     expect(colorRequests(9, cleanRules(5), block(5), block(5))).toEqual([])
+    const wide = cleanRules(5).map((rule, i) =>
+      i < 5 ? { ...rule, ranges: [{ sheetId: 9 }] } : rule,
+    )
+    expect(colorRequests(9, wide, block(5), block(5))).toEqual([])
+  })
+
+  it('repairs rules cut by hand onto the people block alone', () => {
+    // As in the team's sheet: P on AJ1, B4:B23, C4:C32, the rest of it lost.
+    const cut = cleanRules(23).map((rule, i) =>
+      i === 0
+        ? { ...rule, ranges: [cell(0, 1, 35, 36), cell(3, 23, 1, 2), cell(3, 32, 2, 3)] }
+        : rule,
+    )
+    const added = colorRequests(9, cut, block(23), block(21)).filter(
+      (request) => 'addConditionalFormatRule' in request,
+    )
+    expect(added).toHaveLength(5)
+    added.forEach((request) =>
+      expect(request).toMatchObject({
+        addConditionalFormatRule: { rule: { ranges: [block(21)] } },
+      }),
+    )
   })
 
   it('replaces drifted code rules only, keeping the others', () => {
@@ -142,21 +174,43 @@ describe('colorRequests', () => {
       { deleteConditionalFormatRule: { sheetId: 9, index: 2 } },
       { deleteConditionalFormatRule: { sheetId: 9, index: 1 } },
     ])
-    expect(
-      requests
-        .slice(2)
-        .map(
-          (r) =>
-            (r as { addConditionalFormatRule: { index: number } }).addConditionalFormatRule.index,
-        ),
-    ).toEqual([0, 1, 2, 3, 4])
     expect(requests[2]).toMatchObject({
       addConditionalFormatRule: {
+        index: 0,
         rule: {
           ranges: [block(4)],
           booleanRule: { condition: { type: 'TEXT_EQ', values: [{ userEnteredValue: 'P' }] } },
         },
       },
     })
+  })
+})
+
+describe('legendFill', () => {
+  it('finds the legend under the people block and fills it plainly, moved up by removed rows', () => {
+    const rows: unknown[][] = Array.from({ length: 31 }, () => [])
+    const legend = findLegend(
+      [...rows, ['', 'P', 'présentiel'], [], ['', 'T', 'télétravail', '', '', 'S'], ['', '*']],
+      23,
+    )
+    expect(legend).toEqual({
+      P: { row: 31, column: 1 },
+      T: { row: 33, column: 1 },
+      S: { row: 33, column: 5 },
+      '*': { row: 34, column: 1 },
+    })
+    const fills = legendFill(9, legend, 2)
+    expect(fills).toHaveLength(4)
+    expect(fills[0]).toMatchObject({
+      repeatCell: {
+        range: cell(29, 30, 1, 2),
+        fields: 'userEnteredFormat.backgroundColorStyle',
+      },
+    })
+    // S and * in the yellow.
+    expect(fills[2]).toMatchObject({ repeatCell: { range: cell(31, 32, 5, 6) } })
+    expect((fills[2] as { repeatCell: { cell: unknown } }).repeatCell.cell).toEqual(
+      (fills[3] as { repeatCell: { cell: unknown } }).repeatCell.cell,
+    )
   })
 })

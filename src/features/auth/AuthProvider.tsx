@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AuthContext, type Auth, type AuthState } from './authContext'
+import { onUnauthorized } from '@/lib/google/client'
 import * as google from './googleAuth'
 
 function messageOf(error: unknown): string {
@@ -23,6 +24,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       live = false
     }
   }, [])
+
+  // A token Google no longer accepts: back to the sign-in screen, with its button.
+  useEffect(
+    () =>
+      onUnauthorized((message) => {
+        void google.signOut().catch(() => undefined)
+        setState({ status: 'signedOut', error: message })
+      }),
+    [],
+  )
 
   const auth = useMemo<Auth>(
     () => ({

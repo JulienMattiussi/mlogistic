@@ -2,7 +2,7 @@ import { DEFAULT_RECAP_MESSAGE } from '@/features/settings'
 import { monthName } from '@/lib/calendar'
 import { isoFromSerial, type IsoDate } from '@/lib/dates'
 import type { Totals } from './calculs'
-import { formatTotals } from './format'
+import { formatClaim, formatDays } from './format'
 
 /** A closed month as its Historique holds it: what the Discord recap shows. */
 export interface Recap {
@@ -55,15 +55,15 @@ export function recapTitle(year: number, month: number): string {
 }
 
 /**
- * The recap's heading: which month, whose (in the background: the message
- * comes from them), totals. Discord markdown: `**` for the bold lines, `-#`
- * for the small grey one.
+ * The recap's heading: which month (bold), whose and how many days (small,
+ * grey: the message comes from them anyway), then the claim line as code, to
+ * copy as is. Discord markdown: `**`, `-#`, and three backquotes.
  */
 function recapSummary(recap: Pick<Recap, 'year' | 'month' | 'totals'>, name: string): string {
   return [
     `**${recapTitle(recap.year, recap.month)}**`,
-    `-# ${name}`,
-    `**${formatTotals(recap.totals)}**`,
+    `-# ${name} (${formatDays(recap.totals.days)})`,
+    `\`\`\`${formatClaim(name, recap.totals)}\`\`\``,
   ].join('\n')
 }
 

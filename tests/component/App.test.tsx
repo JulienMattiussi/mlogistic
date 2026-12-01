@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { App } from '@/App'
 import { AuthProvider } from '@/features/auth'
 import * as google from '@/features/auth/googleAuth'
+import { googleFetch } from '@/lib/google/client'
 
 vi.mock('@/features/auth/googleAuth', async (importOriginal) => ({
   ...(await importOriginal<typeof google>()),
@@ -60,4 +61,20 @@ it('tells why the sign-in failed', async () => {
 
   await userEvent.click(await screen.findByRole('button', { name: 'Se connecter avec Google' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Seuls les comptes @marmelab.com')
+})
+
+it('goes back to the sign-in screen when Google refuses the session on any call', async () => {
+  vi.mocked(google.restoreSession).mockResolvedValue(julien)
+  renderApp()
+  expect(await screen.findByText('Bonjour Julien')).toBeInTheDocument()
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response('{}', { status: 401 }))),
+  )
+  await expect(googleFetch('token', 'https://sheets.googleapis.com/x')).rejects.toThrow()
+  vi.unstubAllGlobals()
+
+  expect(await screen.findByRole('button', { name: 'Se connecter avec Google' })).toBeVisible()
+  expect(screen.getByRole('alert')).toHaveTextContent('Session Google refusée : reconnecte-toi.')
 })

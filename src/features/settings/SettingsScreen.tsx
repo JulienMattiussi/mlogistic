@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/icons'
 import { Screen } from '@/components/ui/Screen'
 import { TextField } from '@/components/ui/TextField'
-import { UrlField } from '@/components/ui/UrlField'
 import { useLeaveGuard } from '@/lib/leaveGuard'
 import { navigate } from '@/lib/useHashPath'
 import { paths } from '@/paths'
@@ -20,9 +19,17 @@ import { DiscordSection } from './DiscordSection'
 import { NotificationsSection } from './NotificationsSection'
 import { OfficeIpsField } from './OfficeIpsField'
 import { SettingsSection } from './SettingsSection'
+import { SheetUrlField } from './SheetUrlField'
 import { PresenceSheetsField } from './PresenceSheetsField'
 import { hasErrors, trimmed, validateSettings, type Settings, type TextSetting } from './settings'
 import { saveSettings, useSettings } from './useSettings'
+
+/** « Version v1.0 (482613), construite le 01/12/2026 10:09 »: which APK runs on the phone. */
+function appVersion(): string {
+  const code = __APP_VERSION_CODE__ ? ` (${__APP_VERSION_CODE__})` : ''
+  const built = __APP_BUILD_TIME__ ? `, construite le ${__APP_BUILD_TIME__}` : ''
+  return `Version ${__APP_VERSION__}${code}${built}`
+}
 
 interface Props {
   user: GoogleUser
@@ -72,13 +79,11 @@ export function SettingsScreen({ user, renderRecapPreview }: Props) {
             />
           </SettingsSection>
           <SettingsSection title="Vélo" icon={<BikeIcon className="size-5" />}>
-            <UrlField
+            <SheetUrlField
               label="Sheet vélo"
-              placeholder="https://docs.google.com/spreadsheets/d/..."
               value={draft.bikeSheetUrl}
               onChange={set('bikeSheetUrl')}
               error={errors.bikeSheetUrl}
-              hint="Le classeur des indemnités kilométriques vélo."
             />
           </SettingsSection>
           <DiscordSection
@@ -100,6 +105,7 @@ export function SettingsScreen({ user, renderRecapPreview }: Props) {
           <SettingsSection title="Compte" icon={<UserIcon className="size-5" />}>
             <div className="flex flex-col items-center gap-3">
               <p className="max-w-full truncate text-muted">{user.email}</p>
+              <p className="text-sm text-muted">{appVersion()}</p>
               <Button size="sm" onClick={() => void signOut()}>
                 <LogoutIcon />
                 Se déconnecter

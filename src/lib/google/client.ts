@@ -15,6 +15,18 @@ const MESSAGES: Record<number, string> = {
   404: 'Sheet introuvable : vérifie son URL dans les réglages.',
 }
 
+const unauthorizedListeners = new Set<(message: string) => void>()
+
+/**
+ * Called when Google refuses the session (401) on any call: the sign-in
+ * screen takes over, rather than an error with nothing to do about it.
+ * Returns the way to stop listening.
+ */
+export function onUnauthorized(listener: (message: string) => void): () => void {
+  unauthorizedListeners.add(listener)
+  return () => unauthorizedListeners.delete(listener)
+}
+
 /** A Google API call with the user's token; failures as GoogleApiError, explained in French. */
 export async function googleFetch<T>(
   token: string,
@@ -31,6 +43,7 @@ export async function googleFetch<T>(
     } | null
     const message =
       MESSAGES[response.status] ?? body?.error?.message ?? `Erreur Google ${response.status}`
+    if (response.status === 401) unauthorizedListeners.forEach((listener) => listener(message))
     throw new GoogleApiError(response.status, message)
   }
   return (await response.json()) as T

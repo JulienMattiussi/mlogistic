@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lastArchived } from '@/features/bike/history'
+import { formatClaim } from '@/features/bike/format'
 import { recapOf, recapText, recapTitle } from '@/features/bike/recap'
 import { serialOf } from '@/lib/dates'
 
@@ -42,8 +43,8 @@ describe('recapText', () => {
   const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ')
   const summary = [
     '**Trajets vélo de novembre 2026**',
-    '-# Julien Mattiussi',
-    '**2 jours · 19,6 km · 4,90 €**',
+    '-# Julien Mattiussi (2 jours)',
+    '```Julien MATTIUSSI: 19,6km soit 4,90euros```',
   ].join('\n')
 
   it('puts the summary under the message, always', () => {
@@ -63,6 +64,15 @@ it('elides before a vowel in the title', () => {
   expect(recapTitle(2026, 9)).toBe('Trajets vélo d’octobre 2026')
   expect(recapTitle(2026, 7)).toBe('Trajets vélo d’août 2026')
   expect(recapTitle(2026, 10)).toBe('Trajets vélo de novembre 2026')
+})
+
+it('writes the claim line in the team’s form, last name in capitals', () => {
+  expect(formatClaim('Julien Mattiussi', { days: 17, km: 78.2, euros: 19.55 })).toBe(
+    'Julien MATTIUSSI: 78,2km soit 19,55euros',
+  )
+  expect(formatClaim('Anne de la Tour', { days: 2, km: 1234, euros: 5 })).toBe(
+    'Anne DE LA TOUR: 1234km soit 5,00euros',
+  )
 })
 
 describe('lastArchived', () => {

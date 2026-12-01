@@ -1,9 +1,11 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
+import { versionDefines } from './version.config.ts'
 
 export default defineConfig({
   plugins: [react()],
+  define: versionDefines,
   resolve: {
     alias: {
       '@': resolve(import.meta.dirname, 'src'),

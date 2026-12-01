@@ -15,6 +15,13 @@ test('settings: the current IP becomes an office one', async ({ page }) => {
 test('settings: one presence workbook per year', async ({ page }) => {
   await openSignedIn(page, '/settings')
   await expect(page.getByLabel('Planning pointage bureau 2026')).toHaveValue(/spreadsheets/)
+  // Each sheet's title under its link, to check it is the right one.
+  await expect(page.getByLabel('Planning pointage bureau 2026')).toHaveAccessibleDescription(
+    'Classeur : Planning Pointage Bureau 2026',
+  )
+  await expect(page.getByLabel('Sheet vélo')).toHaveAccessibleDescription(
+    'Classeur : Estimation indemnite velo',
+  )
   await page.getByRole('button', { name: 'Ajouter 2027' }).tap()
   await expect(page.getByLabel('Planning pointage bureau 2027')).toBeVisible()
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/settings-years.png` })

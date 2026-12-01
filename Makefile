@@ -66,6 +66,10 @@ check: build lint knip format-check test ## Run all checks (build with its type 
 	@echo "All checks passed!"
 
 # The release key and its password, kept out of the repository (see README).
+# versionCode = minutes since 2026-01-01: higher on every build, so a new APK
+# always replaces the installed one (a same versionCode may be left in place,
+# a lower one is refused). Shown in the settings with the build time.
+VERSION_EPOCH := 1767225600
 KEYSTORE ?= $(HOME)/.android-keys/mlogistic-release.jks
 KEYSTORE_PASSWORD_FILE ?= $(HOME)/.android-keys/mlogistic-release.password
 
@@ -75,7 +79,8 @@ apk: ## Build the signed APK in Docker (no Android tooling on the host) -> build
 	DOCKER_BUILDKIT=1 docker build -f Dockerfile.android --target export --output type=local,dest=build \
 		--secret id=keystore,src="$(KEYSTORE)" \
 		--secret id=keystore_password,src="$(KEYSTORE_PASSWORD_FILE)" \
-		--build-arg VERSION_CODE=$$(git rev-list --count HEAD) \
+		--build-arg VERSION_CODE=$$(( ($$(date +%s) - $(VERSION_EPOCH)) / 60 )) \
+		--build-arg BUILD_TIME="$$(date '+%d/%m/%Y %H:%M')" \
 		--build-arg VERSION_NAME=$$(git describe --tags --always --dirty) $(APK_DOCKER_FLAGS) .
 	@echo "APK: build/mlogistic.apk"
 

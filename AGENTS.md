@@ -90,13 +90,16 @@ apps-script/           # Script Apps Script (images du nouveau mois) et sa proc�
 
 ### Réglages
 
-Sheets de présence (un par année, `presenceSheets` ; l'app prend celui de
+Sheets de présence (un par année, `presenceSheets` ; sous chaque lien, le titre
+du classeur lu dans Drive pour vérifier que c'est le bon, `SheetUrlField` ; l'app prend celui de
 l'année affichée, `presenceSheetFor` ; l'ancienne URL unique devient celle de
 l'année en cours à la lecture), nom de l'utilisateur tel qu'écrit en colonne A
 (vide : son nom Google), Sheet vélo (URL), IP publiques du bureau (box
 principale et de secours : l'IP actuelle, lue sur ipify via `lib/publicIp.ts`,
 s'ajoute d'un bouton, une autre se saisit), message du récap vélo (vide : message par
-défaut ; le résumé (« Trajets vélo d'octobre 2026 », le nom en petit, totaux) est
+défaut ; le résumé (« Trajets vélo d'octobre 2026 » en gras, « Julien Mattiussi (17 jours) »
+en petit, puis en bloc de code la ligne à recopier « Julien MATTIUSSI: 78,2km
+soit 19,55euros », `formatClaim`) est
 toujours ajouté dessous ;
 aperçu dans les réglages, `RecapPreview` du vélo passé par `App` pour éviter
 une dépendance circulaire), section Notifications :
@@ -165,7 +168,15 @@ ou bouton retour d'Android) avec des changements demande confirmation
   dates réécrite (1er en valeur, puis `=B1+1`... sans séparateur, lisibles
   dans toute langue), ligne `O`/`F` corrigée case par case (week-ends et
   `JOURS-FERIES`), couleurs des codes remises au propre si elles ont dérivé
-  (seules les règles P/T/A/D/non vide sont remplacées), cadres retracés autour
+  (règle manquante ou ne couvrant plus tout le bloc des personnes ; une règle
+  qui va plus loin, toute la feuille par exemple, est saine). Seules les
+  règles P/T/A/D/non vide sont remplacées, sur le bloc des personnes seul. La
+  légende sous le tableau reçoit à chaque création une couleur de fond fixe,
+  pas conditionnelle (`legendFill` : P/T/A/D à leur couleur, S et `*` en jaune ;
+  `findLegend` : sous le bloc, la cellule qui ne contient que ce code). Une
+  formule relative n'atteignait pas ces cellules isolées, que Sheets laissait
+  blanches ;
+  cadres retracés autour
   des jours `O` (lignes des personnes et « Présents au bureau »). Ce qui ne se
   répare pas sûrement est signalé (« À vérifier : ... » : totaux qui ne
   couvrent pas toutes les personnes, onglet `JOURS-FERIES` absent). Si ce lot
@@ -332,6 +343,9 @@ ou bouton retour d'Android) avec des changements demande confirmation
   renouveler : dans le navigateur, il faut se reconnecter au bout d'une heure.
 - Les écrans obtiennent un jeton par `useAuth().getToken()`, qui renvoie à
   l'écran de connexion (avec un message) quand la session est finie.
+  Un refus de Google (401) sur n'importe quel appel fait de même
+  (`onUnauthorized` de `lib/google/client.ts`, écouté par `AuthProvider`) :
+  jamais une erreur sans bouton pour se reconnecter.
 - Le client web n'est pas un secret (il finit dans l'APK) : `.env` est versionné.
 
 ## Contraintes
@@ -386,7 +400,9 @@ Android est lié à son SHA-1, une clé publique permettrait à n'importe qui de
 signer une fausse mLogistic qui obtiendrait les accès Google. Procédure dans
 le README (« Clé de signature »). Ne pas toucher
 `android/app/src/main/assets/public`.
-Version tirée de git : `versionCode` = nombre de commits, `versionName` = tag
+Version : `versionCode` = minutes depuis le 1er janvier 2026, au moment de la
+construction (plus grand à chaque APK : il remplace toujours celui installé ;
+un `versionCode` égal peut être laissé en place, un plus petit est refusé), `versionName` = tag
 (`git describe`), passés à Gradle en `-PversionCode` / `-PversionName` (il
 faut donc au moins un commit).
 Release : pousser un tag `v*` déclenche `.github/workflows/release-apk.yml`,

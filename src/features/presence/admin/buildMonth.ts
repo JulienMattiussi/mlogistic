@@ -1,4 +1,5 @@
 import { batchUpdate, freeSheetId, readConditionalFormats, type Tab } from '@/lib/google/tabs'
+import { findLegend } from './colors'
 import { a1, readRange } from '@/lib/google/values'
 import { normalizeText } from '@/lib/text'
 import { peopleBlock, presentRowOf } from '../month'
@@ -39,7 +40,8 @@ export async function buildMonth(
   year: number,
   { alsoRequests = [], beforeChecks }: Options = {},
 ): Promise<CreatedMonth> {
-  const source = await readRange(token, spreadsheetId, a1(plan.source.title, 'A1:AF60'))
+  // Down to the legend under the people (its code cells keep their colors).
+  const source = await readRange(token, spreadsheetId, a1(plan.source.title, 'A1:AF100'))
   const block = peopleBlock(source)
   const sheetId = freeSheetId(tabs)
   // A tab of that name may still be there, dropped in the same batch (last
@@ -98,6 +100,7 @@ export async function buildMonth(
       presentRow,
       presentFormulas: presentFormulas[0] ?? [],
       rules,
+      legend: findLegend(source, block.end),
     })
     await batchUpdate(token, spreadsheetId, requests)
     const imagesRemoved = await removeTabImages(token, spreadsheetId, plan.title)

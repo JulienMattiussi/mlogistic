@@ -254,7 +254,10 @@ export async function openSignedIn(
   await page.route('https://api.ipify.org/**', (route) =>
     route.fulfill({ json: { ip: '82.64.1.2' } }),
   )
-  const names = new Map([[PRESENCE_ID, 'Planning Pointage Bureau 2026']])
+  const names = new Map([
+    [PRESENCE_ID, 'Planning Pointage Bureau 2026'],
+    [BIKE_ID, 'Estimation indemnite velo'],
+  ])
   await page.route('https://www.googleapis.com/drive/v3/files/**', (route: Route) => {
     const request = route.request()
     const [id, action] = new URL(request.url()).pathname.replace('/drive/v3/files/', '').split('/')

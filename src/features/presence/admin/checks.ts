@@ -2,7 +2,7 @@ import { serialOf } from '@/lib/dates'
 import { columnLetter } from '@/lib/google/values'
 import type { ConditionalFormat, GridRange } from '@/lib/google/tabs'
 import { FIRST_PERSON_ROW, type PeopleBlock } from '../month'
-import { colorRequests } from './colors'
+import { colorRequests, legendFill, type Cell } from './colors'
 import { frameRequests } from './nextMonth'
 
 const DAY_COLUMNS = 31
@@ -31,6 +31,8 @@ export interface CheckInput {
   /** « Présents au bureau » formulas, from column B. */
   presentFormulas: unknown[]
   rules: ConditionalFormat[]
+  /** The legend's cell of each code, as in the copied month (`findLegend`). */
+  legend: Partial<Record<string, Cell>>
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`
@@ -155,6 +157,7 @@ export function planChecks(input: CheckInput): { requests: object[]; report: Che
     requests.push(...colors)
     repaired.push('Couleurs des codes remises au propre.')
   }
+  requests.push(...legendFill(sheetId, input.legend, block.end - end))
 
   return { requests, report: { repaired, warnings } }
 }

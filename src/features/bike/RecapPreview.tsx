@@ -1,5 +1,5 @@
 import { DEFAULT_RECAP_MESSAGE } from '@/features/settings'
-import { formatTotals } from './format'
+import { formatClaim, formatDays } from './format'
 import { recapTitle } from './recap'
 
 /** An example month, for the preview only. */
@@ -16,8 +16,12 @@ export function RecapPreview({ message, name }: { message: string; name: string 
         <p className="whitespace-pre-line">{message.trim() || DEFAULT_RECAP_MESSAGE}</p>
         <div>
           <p className="font-bold">{recapTitle(last.getFullYear(), last.getMonth())}</p>
-          <p className="text-sm text-muted">{name}</p>
-          <p className="font-semibold">{formatTotals(EXAMPLE)}</p>
+          <p className="text-sm text-muted">
+            {name} ({formatDays(EXAMPLE.days)})
+          </p>
+          <p className="mt-1 rounded-lg bg-surface-2 px-2 py-1 font-mono text-sm wrap-anywhere">
+            {formatClaim(name, EXAMPLE)}
+          </p>
         </div>
       </div>
     </div>

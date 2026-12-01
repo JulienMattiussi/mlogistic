@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/Button'
 import { PlusIcon } from '@/components/ui/icons'
-import { UrlField } from '@/components/ui/UrlField'
 import type { PresenceSheet } from './settings'
+import { SheetUrlField } from './SheetUrlField'
 
 interface Props {
   sheets: PresenceSheet[]
@@ -21,10 +21,9 @@ export function PresenceSheetsField({ sheets, errors, onChange }: Props) {
   return (
     <div className="flex flex-col gap-3">
       {sheets.map(({ year, url }) => (
-        <UrlField
+        <SheetUrlField
           key={year}
           label={`Planning pointage bureau ${year}`}
-          placeholder="https://docs.google.com/spreadsheets/d/..."
           value={url}
           onChange={(value) => setUrl(year, value)}
           error={errors[year]}
