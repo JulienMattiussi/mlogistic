@@ -437,8 +437,11 @@ neutres : pas de section Notifications dans les réglages, pas de vérification
 en arrière-plan, partage Discord par le menu de partage du système (Web Share
 avec l'image) ou, à défaut, image téléchargée et message copié. La connexion
 web dure une heure. Les écrans sont calés sur les bords de l'écran (`Screen` :
-`fixed inset-0`), pas sur `100dvh`, que Safari raccourcit d'autant que la barre
-d'état une fois l'app installée sur iPhone. Adresse déclarée dans le client OAuth Web (origine et URI
+`fixed inset-0`). Barre d'état normale sur iPhone (pas de
+`apple-mobile-web-app-status-bar-style` `black-translucent` ni de
+`viewport-fit=cover`) : derrière une barre translucide, Safari retirait sa
+hauteur du bas de la page, où rien ne s'affichait. La barre prend la couleur
+`theme-color`, que `lib/theme.ts` met au fond du thème. Adresse déclarée dans le client OAuth Web (origine et URI
 de redirection, la page elle-même : le plugin renvoie sur
 `origin + pathname`).
 

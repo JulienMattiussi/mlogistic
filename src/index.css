@@ -1,9 +1,6 @@
 @import 'tailwindcss';
 @import './theme.css';
 
-/* Installed as an app (from Safari's home screen), not in a tab nor the Android app. */
-@custom-variant standalone (@media (display-mode: standalone));
-
 @theme {
   --animate-screen-in: screen-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-screen-out: screen-in 280ms cubic-bezier(0.4, 0, 0.8, 0.2) reverse both;
