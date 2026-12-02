@@ -7,6 +7,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4251',
     locale: 'fr-FR',
+    /** The README's screenshots are dark: the theme follows the phone by default. */
+    colorScheme: 'dark',
     trace: 'on-first-retry',
   },
   /** Mobile first: the game ships as an Android app. */

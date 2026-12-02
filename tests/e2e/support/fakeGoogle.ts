@@ -170,6 +170,8 @@ export interface FakeGoogle {
   trashed: string[]
   /** Parameters of each Apps Script run (the script removes 2 images each time). */
   scriptRuns: string[][]
+  /** The settings file in Drive's hidden folder of the app, null when none. */
+  appSettings: object | null
 }
 
 interface Options {
@@ -187,6 +189,8 @@ interface Options {
   }
   /** Over the default settings (office IPs, say). */
   settings?: object
+  /** The settings file already in Drive's hidden folder (another device saved it). */
+  appSettings?: object
 }
 
 /**
@@ -204,6 +208,7 @@ export async function openSignedIn(
     now = new Date(2026, 10, 2, 9),
     drive = {},
     settings = {},
+    appSettings = null,
   } = typeof options === 'string' ? { path: options } : options
   const fake: FakeGoogle = {
     workbooks: {
@@ -217,6 +222,7 @@ export async function openSignedIn(
     shares: [],
     trashed: [],
     scriptRuns: [],
+    appSettings,
   }
   await page.clock.setFixedTime(now)
   await page.addInitScript(
@@ -258,9 +264,23 @@ export async function openSignedIn(
     [PRESENCE_ID, 'Planning Pointage Bureau 2026'],
     [BIKE_ID, 'Estimation indemnite velo'],
   ])
+  // Drive's hidden folder of the app: one file, the settings.
+  const APP_FILE = 'app-settings'
+  const drivePath = (path: string) => (url: URL) =>
+    url.hostname === 'www.googleapis.com' && url.pathname === path
+  await page.route(drivePath('/drive/v3/files'), (route: Route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ json: { id: APP_FILE } })
+      : route.fulfill({ json: { files: fake.appSettings ? [{ id: APP_FILE }] : [] } }),
+  )
+  await page.route(drivePath(`/upload/drive/v3/files/${APP_FILE}`), (route: Route) => {
+    fake.appSettings = route.request().postDataJSON() as object
+    return route.fulfill({ json: {} })
+  })
   await page.route('https://www.googleapis.com/drive/v3/files/**', (route: Route) => {
     const request = route.request()
     const [id, action] = new URL(request.url()).pathname.replace('/drive/v3/files/', '').split('/')
+    if (id === APP_FILE) return route.fulfill({ json: fake.appSettings })
     if (action === 'copy') {
       const copyId = `copy-of-${id}`
       fake.workbooks[copyId] = structuredClone(fake.workbooks[id!]!)

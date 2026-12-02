@@ -14,8 +14,14 @@ function subscribe(onChange: () => void): () => void {
   return () => listeners.delete(onChange)
 }
 
+/** Saved on the phone, now: Drive's copy follows (settingsSync.ts). */
 export function saveSettings(settings: Settings): void {
-  storeSettings(settings)
+  replaceSettings(settings, Date.now())
+}
+
+/** As saved at that time: Drive's copy, when newer. */
+export function replaceSettings(settings: Settings, savedAt: number): void {
+  storeSettings(settings, savedAt)
   current = settings
   listeners.forEach((notify) => notify())
 }

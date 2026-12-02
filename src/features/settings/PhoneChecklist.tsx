@@ -80,7 +80,7 @@ export function PhoneChecklist() {
         {itemsOf(status).map((item) => (
           <li key={item.label} className="flex items-center justify-between gap-3">
             <p className="min-w-0 text-sm">
-              <span className={`font-semibold ${item.ok ? 'text-code-p' : 'text-danger'}`}>
+              <span className={`font-semibold ${item.ok ? 'text-code-p-ink' : 'text-danger'}`}>
                 {item.ok ? '✓' : '✗'} {item.label}
               </span>{' '}
               <span className="text-muted">{item.state}</span>

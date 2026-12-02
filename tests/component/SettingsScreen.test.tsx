@@ -48,6 +48,7 @@ it('saves the sheets and the name, then goes home, which stops asking for them',
     'Julien Mattiussi',
   )
   await userEvent.type(screen.getByLabelText('Mon nom dans le Sheet'), 'Julien M.')
+  await userEvent.selectOptions(screen.getByLabelText('Thème'), 'Clair')
   await userEvent.click(save)
 
   expect(window.location.hash).toBe('#/')
@@ -59,6 +60,7 @@ it('saves the sheets and the name, then goes home, which stops asking for them',
     officeIps: [],
     officeDetection: true,
     recapMessage: '',
+    theme: 'light',
     reminders: DEFAULT_SETTINGS.reminders,
   })
 })

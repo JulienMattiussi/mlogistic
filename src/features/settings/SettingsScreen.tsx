@@ -17,10 +17,12 @@ import { useLeaveGuard } from '@/lib/leaveGuard'
 import { navigate } from '@/lib/useHashPath'
 import { paths } from '@/paths'
 import { DiscordSection } from './DiscordSection'
+import { DisplaySection } from './DisplaySection'
 import { NotificationsSection } from './NotificationsSection'
 import { OfficeIpsField } from './OfficeIpsField'
 import { SettingsSection } from './SettingsSection'
 import { SheetUrlField } from './SheetUrlField'
+import { SyncStatusLine } from './SyncStatusLine'
 import { PresenceSheetsField } from './PresenceSheetsField'
 import { hasErrors, trimmed, validateSettings, type Settings, type TextSetting } from './settings'
 import { saveSettings, useSettings } from './useSettings'
@@ -38,14 +40,23 @@ interface Props {
   renderRecapPreview: (message: string, name: string) => ReactNode
 }
 
+/** What the form starts from: this year's presence sheet to fill when there is none. */
+function draftOf(saved: Settings): Settings {
+  return saved.presenceSheets.length
+    ? saved
+    : { ...saved, presenceSheets: [{ year: new Date().getFullYear(), url: '' }] }
+}
+
 export function SettingsScreen({ user, renderRecapPreview }: Props) {
   const saved = useSettings()
   const { signOut } = useAuth()
-  const [draft, setDraft] = useState<Settings>(() =>
-    saved.presenceSheets.length
-      ? saved
-      : { ...saved, presenceSheets: [{ year: new Date().getFullYear(), url: '' }] },
-  )
+  const [draft, setDraft] = useState<Settings>(() => draftOf(saved))
+  // Drive's copy may arrive once the screen is open: taken while nothing was edited yet.
+  const [base, setBase] = useState(saved)
+  if (saved !== base) {
+    setBase(saved)
+    if (JSON.stringify(draft) === JSON.stringify(draftOf(base))) setDraft(draftOf(saved))
+  }
   const errors = validateSettings(draft)
   const changed = JSON.stringify(trimmed(draft)) !== JSON.stringify(saved)
   const valid = !hasErrors(errors)
@@ -106,10 +117,12 @@ export function SettingsScreen({ user, renderRecapPreview }: Props) {
               onChange={(officeIps) => setDraft({ ...draft, officeIps })}
             />
           </SettingsSection>
+          <DisplaySection theme={draft.theme} onChange={(theme) => setDraft({ ...draft, theme })} />
           <SettingsSection title="Compte" icon={<UserIcon className="size-5" />}>
             <div className="flex flex-col items-center gap-3">
               <p className="max-w-full truncate text-muted">{user.email}</p>
               <p className="text-sm text-muted">{appVersion()}</p>
+              <SyncStatusLine />
               <Button size="sm" onClick={() => void signOut()}>
                 <LogoutIcon />
                 Se déconnecter

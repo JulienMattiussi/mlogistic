@@ -2,7 +2,7 @@ import { LoginScreen, useAuth, type GoogleUser } from '@/features/auth'
 import { BikeScreen, RecapPreview } from '@/features/bike'
 import { useOfficeWatchSync } from '@/features/office'
 import { MonthScreen } from '@/features/presence'
-import { SettingsScreen } from '@/features/settings'
+import { SettingsScreen, useSettingsSync, useThemeSync } from '@/features/settings'
 import { HomeScreen } from '@/components/home/HomeScreen'
 import { Screen } from '@/components/ui/Screen'
 import { ScreenTransition } from '@/components/ui/ScreenTransition'
@@ -28,6 +28,8 @@ export function App() {
   const { state } = useAuth()
   const path = useHashPath()
   useOfficeWatchSync()
+  useThemeSync()
+  useSettingsSync()
   if (state.status === 'loading') {
     return (
       <Screen title="mLogistic">

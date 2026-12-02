@@ -53,7 +53,7 @@ export function OwnershipTransfer({ spreadsheetId, year, owner, onTransferred }:
   if (state === 'done') {
     return (
       <>
-        <p className="text-sm text-code-p">Propriété transférée à {owner.name}.</p>
+        <p className="text-sm text-code-p-ink">Propriété transférée à {owner.name}.</p>
         <Button size="sm" onClick={() => void tell()}>
           <ShareIcon />
           Prévenir {owner.name} sur Discord

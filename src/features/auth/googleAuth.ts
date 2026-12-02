@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { SocialLogin } from '@capgo/capacitor-social-login'
 import { GOOGLE_SCOPES, GOOGLE_WEB_CLIENT_ID, HOSTED_DOMAIN } from '@/config'
 import { readJson, removeKey, writeJson } from '@/lib/storage'
@@ -32,10 +32,14 @@ export async function signIn(): Promise<GoogleUser> {
     throw new SignInError('Client Google non configuré (VITE_GOOGLE_WEB_CLIENT_ID dans .env).')
   }
   await ready()
-  const { result } = await SocialLogin.login({
-    provider: 'google',
-    options: { scopes: GOOGLE_SCOPES },
-  })
+  const login = () => SocialLogin.login({ provider: 'google', options: { scopes: GOOGLE_SCOPES } })
+  let { result } = await login()
+  const token = result.responseType === 'online' ? result.accessToken?.token : undefined
+  if (Capacitor.isNativePlatform() && token && !(await googleAccepts(token))) {
+    // A token Google revoked, still served from Android's cache: dropped, then asked again.
+    await GoogleToken.clear({ token })
+    ;({ result } = await login())
+  }
   if (result.responseType !== 'online' || !result.profile.email) {
     throw new SignInError('Google n’a pas renvoyé de profil.')
   }
@@ -47,6 +51,19 @@ export async function signIn(): Promise<GoogleUser> {
   const user: GoogleUser = { email, name: name ?? email, givenName: givenName ?? '', imageUrl }
   writeJson(USER_KEY, user)
   return user
+}
+
+/** Native side: GoogleTokenPlugin.java. */
+const GoogleToken = registerPlugin<{ clear(options: { token: string }): Promise<void> }>(
+  'GoogleToken',
+)
+
+async function googleAccepts(token: string): Promise<boolean> {
+  const response = await fetch(
+    `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(token)}`,
+  ).catch(() => null)
+  // Offline: not the token's fault, kept.
+  return response === null || response.ok
 }
 
 export class SessionExpiredError extends Error {}
@@ -76,8 +93,18 @@ export async function restoreSession(): Promise<GoogleUser | null> {
   return null
 }
 
+/** The web plugin's session, in its own storage key. */
+const WEB_PLUGIN_STATE = 'capgo_social_login_google_state'
+
 export async function signOut(): Promise<void> {
   removeKey(USER_KEY)
+  if (!Capacitor.isNativePlatform()) {
+    // The web plugin's logout revokes the token, which revokes the grant: the
+    // Android app on the same account kept a dead token from its cache.
+    // Forgetting the session here is enough to sign out.
+    removeKey(WEB_PLUGIN_STATE)
+    return
+  }
   await ready()
   // Already signed out on Google's side is fine: the local session is gone.
   await SocialLogin.logout({ provider: 'google' }).catch(() => undefined)

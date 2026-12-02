@@ -17,7 +17,8 @@ export function OfficeBanner({ suggestion, onAccept, disabled }: Props) {
   const [isIgnored, ignore] = useIgnoredSuggestions()
   if (!suggestion || isIgnored(suggestion)) return null
 
-  const box = 'flex flex-col items-center gap-2 rounded-xl border border-code-p/60 p-3 text-center'
+  const box =
+    'flex flex-col items-center gap-2 rounded-xl border border-code-p-ink/60 p-3 text-center'
   if (suggestion.kind === 'half') {
     return (
       <p className={box}>

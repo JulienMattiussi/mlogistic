@@ -1,8 +1,12 @@
 /*
  * Semantic color tokens. Components use only these (bg-bg, text-fg,
- * bg-accent...), never raw colors, so a re-theme happens here only.
+ * bg-accent...), never raw colors, so a re-theme happens here only. Dark by
+ * default; `data-theme="light"` on <html> (lib/theme.ts) swaps them.
+ * Presence codes: `--code-*` fills a badge (the sheet's own colors, the same
+ * in both themes); `--code-*-ink` writes in that color on the page's surface.
  */
 :root {
+  color-scheme: dark;
   --bg: #0f172a;
   --surface: #1e293b;
   --surface-2: #334155;
@@ -13,13 +17,38 @@
   --accent-strong: #7dd3fc;
   --on-accent: #0f172a;
   --danger: #ef4444;
-  /* Presence codes: the colors of the sheet's conditional formatting (S and anything else: its yellow). */
+  /* The colors of the sheet's conditional formatting (S and anything else: its yellow). */
   --code-p: #b7e1cd;
   --code-t: #f4cccc;
   --code-a: #a4c2f4;
   --code-d: #f9cb9c;
   --code-s: #ffd966;
   --on-code: #0f172a;
+  --code-p-ink: var(--code-p);
+  --code-t-ink: var(--code-t);
+  --code-a-ink: var(--code-a);
+  --code-d-ink: var(--code-d);
+  --code-s-ink: var(--code-s);
+}
+
+/* The sheet's pastels are unreadable on white: darker inks of the same hues. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #e2e8f0;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --border: #cbd5e1;
+  --accent: #0284c7;
+  --accent-strong: #0369a1;
+  --on-accent: #ffffff;
+  --danger: #dc2626;
+  --code-p-ink: #15803d;
+  --code-t-ink: #be185d;
+  --code-a-ink: #1d4ed8;
+  --code-d-ink: #c2410c;
+  --code-s-ink: #a16207;
 }
 
 @theme inline {
@@ -39,4 +68,9 @@
   --color-code-d: var(--code-d);
   --color-code-s: var(--code-s);
   --color-on-code: var(--on-code);
+  --color-code-p-ink: var(--code-p-ink);
+  --color-code-t-ink: var(--code-t-ink);
+  --color-code-a-ink: var(--code-a-ink);
+  --color-code-d-ink: var(--code-d-ink);
+  --color-code-s-ink: var(--code-s-ink);
 }

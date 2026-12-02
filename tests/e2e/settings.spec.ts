@@ -66,3 +66,20 @@ test('settings: nothing overflows on a small phone, buttons level with their fie
   await page.getByRole('button', { name: 'Se déconnecter' }).scrollIntoViewIfNeeded()
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/settings-320.png` })
 })
+
+test('settings: kept in Drive, a newer copy from another device taken', async ({ page }) => {
+  const fake = await openSignedIn(page, {
+    path: '/settings',
+    appSettings: { savedAt: Date.UTC(2026, 10, 1), settings: { presenceName: 'Julien (Drive)' } },
+  })
+  await expect(page.getByLabel('Mon nom dans le Sheet')).toHaveValue('Julien (Drive)')
+  await expect(page.getByText('Réglages sauvegardés dans ton Google Drive.')).toBeVisible()
+
+  await page.getByLabel('Mon nom dans le Sheet').fill('Julien M.')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect
+    .poll(
+      () => (fake.appSettings as { settings?: { presenceName?: string } })?.settings?.presenceName,
+    )
+    .toBe('Julien M.')
+})

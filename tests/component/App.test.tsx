@@ -11,6 +11,13 @@ vi.mock('@/features/auth/googleAuth', async (importOriginal) => ({
   restoreSession: vi.fn(),
   signIn: vi.fn(),
   signOut: vi.fn(() => Promise.resolve()),
+  getAccessToken: vi.fn(() => Promise.resolve('token')),
+}))
+
+// The settings' copy in Drive: none here, and nothing sent.
+vi.mock('@/lib/google/appData', () => ({
+  readAppFile: vi.fn(() => Promise.resolve(null)),
+  writeAppFile: vi.fn(() => Promise.resolve()),
 }))
 
 const julien = {

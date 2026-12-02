@@ -8,12 +8,12 @@ export function CheckList({ report }: { report: CheckReport }) {
   return (
     <ul aria-label="Vérifications" className="flex w-full flex-col gap-1 text-left text-sm">
       {report.repaired.map((text) => (
-        <li key={text} className="text-code-p">
+        <li key={text} className="text-code-p-ink">
           Réparé : {text}
         </li>
       ))}
       {report.warnings.map((text) => (
-        <li key={text} className="text-code-d">
+        <li key={text} className="text-code-d-ink">
           À vérifier : {text}
         </li>
       ))}

@@ -8,6 +8,7 @@ import {
   trimmed,
   validateSettings,
 } from '@/features/settings/settings'
+import { syncAction } from '@/features/settings/settingsSync'
 import { spreadsheetIdOf } from '@/lib/google/spreadsheetId'
 
 const ID = '1FakeBikeSheetForTests000000000000000000000'
@@ -118,10 +119,33 @@ describe('loadSettings', () => {
     expect(loadSettings(new Date(2026, 10, 30)).presenceSheets).toEqual([{ year: 2026, url: URL }])
   })
 
+  it('keeps a known theme, the phone’s otherwise', () => {
+    localStorage.setItem('mlogistic.settings', JSON.stringify({ theme: 'light' }))
+    expect(loadSettings().theme).toBe('light')
+    localStorage.setItem('mlogistic.settings', JSON.stringify({ theme: 'pink' }))
+    expect(loadSettings().theme).toBe('system')
+  })
+
   it('reads back what was stored, and ignores garbage', () => {
-    storeSettings({ ...DEFAULT_SETTINGS, presenceName: 'Julien Mattiussi' })
+    storeSettings({ ...DEFAULT_SETTINGS, presenceName: 'Julien Mattiussi' }, 1)
     expect(loadSettings().presenceName).toBe('Julien Mattiussi')
     localStorage.setItem('mlogistic.settings', '42')
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
+  })
+})
+
+describe('syncAction', () => {
+  it('takes the newer copy, the phone’s or Drive’s', () => {
+    expect(syncAction(2, 1)).toBe('push')
+    expect(syncAction(1, 2)).toBe('pull')
+    expect(syncAction(1, 1)).toBe('none')
+  })
+
+  it('fills whichever side has nothing', () => {
+    // A reinstall: nothing on the phone, Drive has it.
+    expect(syncAction(null, 1)).toBe('pull')
+    // Saved before Drive kept them (0), nothing in Drive yet.
+    expect(syncAction(0, null)).toBe('push')
+    expect(syncAction(null, null)).toBe('none')
   })
 })

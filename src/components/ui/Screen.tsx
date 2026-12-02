@@ -16,14 +16,15 @@ interface Props {
 
 /**
  * Full-screen page frame, padded for the phone's notch and gesture bar.
- * Pinned to the screen's edges rather than `100dvh`: installed on an iPhone,
- * Safari takes the status bar out of `dvh` and the frame stopped short of the
- * bottom. Positioned and clipped: an absolute element inside (screen-reader
+ * Pinned to the screen's edges. Installed on an iPhone, under its translucent
+ * status bar, Safari still takes that bar's height out of the page (`dvh` as
+ * `inset-0`): the frame stopped that much short of the bottom, so it reaches
+ * down by as much again. Positioned and clipped: an absolute element inside (screen-reader
  * text, say) stays within it instead of making the page scroll past its end.
  */
 export function Screen({ title, icon, backTo, actions, children }: Props) {
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <div className="fixed inset-0 standalone:-bottom-[env(safe-area-inset-top)] flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <header className="flex min-h-16 items-center gap-2 px-4 py-3">
         {backTo !== undefined && (
           <IconLink

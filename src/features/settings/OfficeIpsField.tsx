@@ -55,7 +55,7 @@ export function OfficeIpsField({ ips, onChange }: Props) {
               <span className="block text-sm text-muted">Ton IP actuelle</span>
               <span className="block font-mono wrap-anywhere">{current.ip}</span>
               {ips.includes(current.ip) && (
-                <span className="block text-sm text-code-p">Tu es au bureau</span>
+                <span className="block text-sm text-code-p-ink">Tu es au bureau</span>
               )}
             </p>
             {!ips.includes(current.ip) && (

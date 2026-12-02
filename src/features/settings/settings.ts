@@ -1,6 +1,7 @@
 import { spreadsheetIdOf } from '@/lib/google/spreadsheetId'
 import type { ReminderTime } from '@/lib/notifications'
 import { readJson, writeJson } from '@/lib/storage'
+import { THEMES, type Theme } from '@/lib/theme'
 
 /** One presence workbook per year (« Planning Pointage Bureau 2026 »...). */
 export interface PresenceSheet {
@@ -25,6 +26,7 @@ export interface Settings {
   officeDetection: boolean
   /** The bike recap's message, the summary added under it; the default one when empty. */
   recapMessage: string
+  theme: Theme
   reminders: {
     /** The bike month still to close. */
     bikeClosing: ReminderSetting
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   officeIps: [],
   officeDetection: true,
   recapMessage: '',
+  theme: 'system',
   reminders: {
     bikeClosing: { enabled: true, daysBefore: 0, hour: 17 },
     nextMonth: { enabled: true, daysBefore: 5, hour: 9 },
@@ -87,7 +90,11 @@ function presenceSheetsOf(stored: Stored, today: Date): PresenceSheet[] {
 }
 
 export function loadSettings(today: Date = new Date()): Settings {
-  const raw = readJson<unknown>(KEY)
+  return settingsFrom(readJson<unknown>(KEY), today)
+}
+
+/** Settings as stored (on the phone, in Drive), completed and checked. */
+export function settingsFrom(raw: unknown, today: Date = new Date()): Settings {
   const stored: Stored = typeof raw === 'object' && raw !== null ? (raw as Stored) : {}
   const text = (key: TextSetting) => (typeof stored[key] === 'string' ? stored[key] : '')
   const officeIps = Array.isArray(stored.officeIps)
@@ -103,6 +110,9 @@ export function loadSettings(today: Date = new Date()): Settings {
         ? stored.officeDetection
         : DEFAULT_SETTINGS.officeDetection,
     recapMessage: text('recapMessage'),
+    theme: THEMES.includes(stored.theme as Theme)
+      ? (stored.theme as Theme)
+      : DEFAULT_SETTINGS.theme,
     reminders: {
       bikeClosing: reminderOf(
         stored.reminders?.bikeClosing,
@@ -113,8 +123,21 @@ export function loadSettings(today: Date = new Date()): Settings {
   }
 }
 
-export function storeSettings(settings: Settings): void {
+const SAVED_AT = 'mlogistic.settings.savedAt'
+
+/**
+ * When the phone's settings were last saved (ms): 0 when saved before this
+ * was kept, null when there are none. Drive's copy has its own: the newer wins.
+ */
+export function loadSavedAt(): number | null {
+  const savedAt = readJson<unknown>(SAVED_AT)
+  if (typeof savedAt === 'number') return savedAt
+  return readJson<unknown>(KEY) === null ? null : 0
+}
+
+export function storeSettings(settings: Settings, savedAt: number): void {
   writeJson(KEY, settings)
+  writeJson(SAVED_AT, savedAt)
 }
 
 /** The presence workbook of that year, null when none is set. */
@@ -162,6 +185,7 @@ export function trimmed(settings: Settings): Settings {
     officeIps: settings.officeIps,
     officeDetection: settings.officeDetection,
     recapMessage: settings.recapMessage.trim(),
+    theme: settings.theme,
     reminders: settings.reminders,
   }
 }

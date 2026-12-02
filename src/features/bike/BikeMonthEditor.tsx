@@ -119,7 +119,7 @@ export function BikeMonthEditor({ month, save, close, recap, busy, saveError, no
                 : 'Le Sheet vélo est à jour.'}
         </p>
         {notice && (
-          <p role="status" className="text-sm text-code-p">
+          <p role="status" className="text-sm text-code-p-ink">
             {notice}
           </p>
         )}
@@ -140,8 +140,8 @@ export function BikeMonthEditor({ month, save, close, recap, busy, saveError, no
       </div>
       {/* Under the buttons: showing up or going, it does not move them. */}
       {wrong.length > 0 && (
-        <div role="alert" className="mb-3 rounded-xl border border-code-d/60 p-3 text-sm">
-          <p className="font-semibold text-code-d">
+        <div role="alert" className="mb-3 rounded-xl border border-code-d-ink/60 p-3 text-sm">
+          <p className="font-semibold text-code-d-ink">
             {wrong.length} {wrong.length > 1 ? 'jours ne correspondent' : 'jour ne correspond'} pas
             à la présence
           </p>
@@ -166,8 +166,10 @@ export function BikeMonthEditor({ month, save, close, recap, busy, saveError, no
             >
               <DayLabel date={day.date} today={day.date === localIsoDate()} />
               <span className="flex items-center gap-2">
-                {suggestion === 'decide' && <span className="text-sm text-code-s">à décider</span>}
-                {odd && <span className="text-sm text-code-d">≠ présence</span>}
+                {suggestion === 'decide' && (
+                  <span className="text-sm text-code-s-ink">à décider</span>
+                )}
+                {odd && <span className="text-sm text-code-d-ink">≠ présence</span>}
                 {value && <CodeBadge value={value} />}
                 <span
                   className={`flex size-10 items-center justify-center rounded-full border ${

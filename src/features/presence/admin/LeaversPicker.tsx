@@ -87,7 +87,7 @@ export function LeaversPicker({ spreadsheetId, created }: Props) {
         </fieldset>
       )}
       {removed !== null && (
-        <p className="text-sm text-code-p">
+        <p className="text-sm text-code-p-ink">
           {removed.length > 0
             ? `${removed.join(', ')} ${removed.length > 1 ? 'retirés' : 'retiré'} de ${created.title}.`
             : `Personne à retirer : les lignes ont déjà bougé.`}

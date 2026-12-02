@@ -148,7 +148,7 @@ export function AdminCard() {
               Décembre est le dernier mois : la suite est le classeur <strong>{year + 1}</strong>.
             </p>
             {nextYearMissing && (
-              <p className="text-sm text-code-d">
+              <p className="text-sm text-code-d-ink">
                 Le classeur {year + 1} des réglages n’existe plus (supprimé ?) : le nouveau le
                 remplacera.
               </p>

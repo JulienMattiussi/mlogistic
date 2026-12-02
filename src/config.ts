@@ -7,6 +7,8 @@ export const GOOGLE_SCOPES = [
   'https://www.googleapis.com/auth/spreadsheets',
   // Copying last year's presence file and finding a file by name need Drive.
   'https://www.googleapis.com/auth/drive',
+  // The settings kept in Drive's hidden folder of the app: the full Drive scope does not reach it.
+  'https://www.googleapis.com/auth/drive.appdata',
 ]
 
 /**

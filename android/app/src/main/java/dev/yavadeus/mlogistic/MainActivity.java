@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         registerPlugin(DiscordSharePlugin.class);
         registerPlugin(OfficeWatchPlugin.class);
         registerPlugin(PhoneSettingsPlugin.class);
+        registerPlugin(GoogleTokenPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

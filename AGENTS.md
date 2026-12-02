@@ -33,11 +33,12 @@ src/
 ├── paths.ts, routes.ts # Navigation par hash (lib/useHashPath.ts) ; l'app travaille sur le nom de la route (bike : /velo)
 │                      # ; ScreenTransition fait glisser les écrans selon routeDepth
 ├── config.ts          # Client OAuth web (VITE_GOOGLE_WEB_CLIENT_ID dans .env), domaine, scopes
-├── theme.css          # Jetons de couleur sémantiques (seule source de couleurs)
+├── theme.css          # Jetons de couleur sémantiques (seule source de couleurs), sombres puis clairs
+│                      #   (`data-theme` posé par lib/theme.ts)
 ├── lib/               # Utilitaires génériques, sans logique métier
 │   ├── google/        # API Google : client.ts (appel, erreurs en français), values.ts (cellules, A1),
 │   │                  #   tabs.ts (onglets, règles de couleur), drive.ts (copie, partages, corbeille),
-│   │                  #   spreadsheetId.ts (ID et liens)
+│   │                  #   spreadsheetId.ts (ID et liens), appData.ts (dossier caché de l'app dans Drive)
 │   ├── useAsync.ts    # Chargement par clé, cache partagé optionnel, erreurs « réglages » ou « réessayer »
 │   ├── errors.ts      # SetupError (à corriger dans les réglages) et isSetupError
 │   ├── calendar.ts    # Noms des mois, Pâques, jours fériés français ; holidaysApi.ts (calendrier officiel)
@@ -106,8 +107,18 @@ aperçu dans les réglages, `RecapPreview` du vélo passé par `App` pour évite
 une dépendance circulaire), section Notifications :
 arrivée au bureau (chaque jour), clôture vélo, onglet du mois suivant
 (administrateur seulement), chacune activée ou non ; pour les deux rappels,
-jour (dernier du mois ou N jours avant) et heure (`ReminderField`). Gardés dans `localStorage`
-(`mlogistic.settings`), propres au téléphone. Ajouter une option : un champ
+jour (dernier du mois ou N jours avant) et heure (`ReminderField`), section
+Affichage : thème clair, sombre ou comme le téléphone (`DisplaySection`,
+appliqué par `useThemeSync` dans `App`). Gardés dans `localStorage`
+(`mlogistic.settings`, et `mlogistic.settings.savedAt`) et recopiés dans le
+dossier caché de l'app dans Drive (`settings.json`, `settingsSync.ts`, scope
+`drive.appdata`, que le scope Drive complet n'ouvre pas) : vérifié à la
+connexion et après chaque enregistrement (pas au retour dans l'app : les écrans
+Google d'Android la font passer en arrière-plan à chaque connexion), la copie la
+plus récente gagne (`syncAction`). Une réinstallation ou la version web
+retrouvent donc tout. L'écran des réglages prend une copie arrivée de Drive
+tant que rien n'y est modifié. État affiché dans Compte (une session
+antérieure au scope : « Reconnecte-toi »). Ajouter une option : un champ
 dans `Settings`, sa valeur par défaut dans `DEFAULT_SETTINGS` (les réglages
 déjà enregistrés la reçoivent à la lecture), son champ dans `SettingsScreen`.
 L'accueil invite à compléter les réglages tant que les deux Sheets manquent.
@@ -134,7 +145,9 @@ ou bouton retour d'Android) avec des changements demande confirmation
   confirmation, en une requête (`savePresenceDays`, `writeCells` :
   `values:batchUpdate`).
 - Couleurs des codes : celles de la mise en forme conditionnelle du Sheet
-  (jetons `--code-*` de `theme.css`, `codeColors.ts`). Boutons non choisis :
+  (jetons `--code-*` de `theme.css`, `codeColors.ts`), mêmes dans les deux
+  thèmes ; texte et bordure dans la couleur d'un code : `--code-*-ink`
+  (plus foncé en thème clair). Boutons non choisis :
   lettre et bordure en couleur ; bouton choisi en
   couleur pleine ; pastille de la vue mois aussi, en deux couleurs pour une
   demi-journée (`CodeBadge`). La lettre reste toujours affichée.
@@ -340,7 +353,7 @@ ou bouton retour d'Android) avec des changements demande confirmation
 
 - Seuls les comptes `@marmelab.com` passent : filtre `hostedDomain` du plugin
   sur Android, puis vérification de l'e-mail (déconnexion sinon).
-- Scopes Sheets et Drive demandés dès la connexion (`config.ts`). Sur Android,
+- Scopes Sheets, Drive et `drive.appdata` demandés dès la connexion (`config.ts`). Sur Android,
   des scopes en plus du profil exigent la `MainActivity` modifiée
   (`ModifiedMainActivityForSocialLoginPlugin`, qui relaie `onActivityResult`) :
   ne pas la remettre en `BridgeActivity` simple.
@@ -362,6 +375,13 @@ ou bouton retour d'Android) avec des changements demande confirmation
   Un refus de Google (401) sur n'importe quel appel fait de même
   (`onUnauthorized` de `lib/google/client.ts`, écouté par `AuthProvider`) :
   jamais une erreur sans bouton pour se reconnecter.
+- Déconnexion : dans le navigateur, la session du plugin est seulement
+  oubliée (sa clé de `localStorage`) ; son `logout` révoque le jeton, donc
+  l'autorisation de l'app, et le téléphone gardait alors en cache Android un
+  jeton mort, servi à chaque connexion (« Session Google expirée » sans fin).
+  Sur Android, un jeton tout juste reçu que Google refuse (`tokeninfo`) est
+  retiré de ce cache (`GoogleTokenPlugin.java`, `GoogleAuthUtil.clearToken`)
+  et la connexion relancée : le choix du compte peut s'afficher deux fois.
 - Le client web n'est pas un secret (il finit dans l'APK) : `.env` est versionné.
 
 ## Contraintes
@@ -373,7 +393,9 @@ ou bouton retour d'Android) avec des changements demande confirmation
 - Écriture dans un Sheet partagé : toujours au premier plan, après action ou
   validation de l'utilisateur, jamais en silence depuis l'arrière-plan.
 - Alias `@/` pour les imports internes, jamais de `../../`.
-- Couleurs : jetons sémantiques de `theme.css` uniquement, jamais en dur.
+- Couleurs : jetons sémantiques de `theme.css` uniquement, jamais en dur. Un
+  jeton nouveau a sa valeur dans les deux thèmes. Les e2e et les captures du
+  README sont en sombre (`colorScheme` de Playwright).
 - Mobile : tout tient à l'écran en portrait, cibles tactiles confortables, zones sûres.
 - Animations : écrans qui glissent (`ScreenTransition`, l'écran plus profond
   entre par la droite), lignes qui se déplient (`Collapse`, hauteur animée
@@ -398,7 +420,7 @@ ou bouton retour d'Android) avec des changements demande confirmation
   `openSignedIn(page, { path, workbooks })` (`tests/e2e/support/fakeGoogle.ts`)
   pose une session et répond aux API Google depuis des classeurs en mémoire
   (onglets et grilles par ID, écritures réappliquées ; modifier
-  `fake.workbooks` simule un collègue ; un lot est appliqué en tout ou rien et
+  `fake.workbooks` simule un collègue, `appSettings` les réglages déjà dans Drive ; un lot est appliqué en tout ou rien et
   refuse un nom d'onglet déjà pris, comme Google). Aujourd'hui = lundi
   2 novembre 2026 (option `now`).
 - Tâche terminée = `make check` vert.

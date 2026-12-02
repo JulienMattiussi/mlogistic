@@ -41,6 +41,8 @@
 
 **Rappels** : clôture vélo, arrivée au bureau. Chacun se règle ou se coupe dans les réglages.
 
+**Affichage** : thème clair, sombre ou comme le téléphone.
+
 ## Installer sur un téléphone
 
 ### Android (version complète)
@@ -73,7 +75,9 @@ Adresse : <https://julienmattiussi.github.io/mlogistic/>
 **Première ouverture** : se connecter avec son compte Google Marmelab, puis
 dans les réglages coller les liens de ses Sheets (planning de présence de
 l'année, Sheet vélo) ; le titre de chaque classeur s'affiche dessous pour
-vérifier. Les réglages restent sur le téléphone.
+vérifier. Les réglages sont sauvegardés dans le Google Drive de chacun
+(dossier caché de l'app) : ils suivent d'un appareil à l'autre et survivent à
+une réinstallation.
 
 **Différences avec l'app Android** :
 

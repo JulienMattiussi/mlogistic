@@ -9,7 +9,11 @@ import {
   signIn,
 } from '@/features/auth/googleAuth'
 
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: vi.fn(() => false) } }))
+const tokenCache = vi.hoisted(() => ({ clear: vi.fn(() => Promise.resolve()) }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: vi.fn(() => false) },
+  registerPlugin: () => tokenCache,
+}))
 
 vi.mock('@/config', () => ({
   GOOGLE_WEB_CLIENT_ID: 'client-id',
@@ -83,10 +87,34 @@ describe('signIn', () => {
 
   it('refuses another domain and signs it out', async () => {
     googleAnswers('julien@gmail.com')
+    localStorage.setItem('capgo_social_login_google_state', '{}')
 
     await expect(signIn()).rejects.toThrow('Seuls les comptes @marmelab.com')
-    expect(SocialLogin.logout).toHaveBeenCalled()
+    // On the web, the session is forgotten, not revoked: that would kill the Android app's.
+    expect(SocialLogin.logout).not.toHaveBeenCalled()
+    expect(localStorage.getItem('capgo_social_login_google_state')).toBeNull()
     await expect(restoreSession()).resolves.toBeNull()
+  })
+
+  it('on Android, drops a revoked token served from the cache, then signs in again', async () => {
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true)
+    googleAnswers('julien@marmelab.com')
+    const answer = await SocialLogin.login({ provider: 'google', options: {} })
+    vi.mocked(SocialLogin.login).mockClear()
+    vi.mocked(SocialLogin.login).mockResolvedValue({
+      ...answer,
+      result: { ...answer.result, accessToken: { token: 'revoked' } },
+    } as typeof answer)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('{}', { status: 400 }))),
+    )
+
+    await signIn()
+
+    expect(tokenCache.clear).toHaveBeenCalledWith({ token: 'revoked' })
+    expect(SocialLogin.login).toHaveBeenCalledTimes(2)
+    vi.unstubAllGlobals()
   })
 })
 

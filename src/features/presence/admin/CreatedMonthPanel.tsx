@@ -60,7 +60,7 @@ export function CreatedMonthPanel({
 
   return (
     <div className="flex flex-col items-center gap-3 text-center">
-      <p role="status" className="text-sm text-code-p">
+      <p role="status" className="text-sm text-code-p-ink">
         {headline}
       </p>
       {notes.length > 0 && (
@@ -70,9 +70,9 @@ export function CreatedMonthPanel({
               key={note}
               className={
                 note.startsWith('À vérifier')
-                  ? 'text-code-d'
+                  ? 'text-code-d-ink'
                   : note.startsWith('Réparé')
-                    ? 'text-code-p'
+                    ? 'text-code-p-ink'
                     : 'text-muted'
               }
             >

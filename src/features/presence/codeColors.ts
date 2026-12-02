@@ -11,11 +11,11 @@ export const SELECTED: Record<Code, string> = {
 
 /** Not chosen: the code's color on the letter and the border only. */
 export const UNSELECTED: Record<Code, string> = {
-  P: 'border-code-p/50 text-code-p',
-  T: 'border-code-t/50 text-code-t',
-  A: 'border-code-a/50 text-code-a',
-  D: 'border-code-d/50 text-code-d',
-  S: 'border-code-s/50 text-code-s',
+  P: 'border-code-p-ink/50 text-code-p-ink',
+  T: 'border-code-t-ink/50 text-code-t-ink',
+  A: 'border-code-a-ink/50 text-code-a-ink',
+  D: 'border-code-d-ink/50 text-code-d-ink',
+  S: 'border-code-s-ink/50 text-code-s-ink',
 }
 
 /** A code's color as a CSS value, for the two-tone half-day badge. */
