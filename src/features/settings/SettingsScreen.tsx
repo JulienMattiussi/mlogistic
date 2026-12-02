@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { isAdmin, useAuth, type GoogleUser } from '@/features/auth'
 import { Button } from '@/components/ui/Button'
@@ -91,11 +92,14 @@ export function SettingsScreen({ user, renderRecapPreview }: Props) {
             onChange={(patch) => setDraft({ ...draft, ...patch })}
             preview={renderRecapPreview(draft.recapMessage, draft.presenceName.trim() || user.name)}
           />
-          <NotificationsSection
-            draft={draft}
-            admin={isAdmin(user.email)}
-            onChange={(patch) => setDraft({ ...draft, ...patch })}
-          />
+          {/* Notifications need the Android app: a browser cannot notify while closed. */}
+          {Capacitor.isNativePlatform() && (
+            <NotificationsSection
+              draft={draft}
+              admin={isAdmin(user.email)}
+              onChange={(patch) => setDraft({ ...draft, ...patch })}
+            />
+          )}
           <SettingsSection title="Bureau Marmelab" icon={<BuildingIcon className="size-5" />}>
             <OfficeIpsField
               ips={draft.officeIps}

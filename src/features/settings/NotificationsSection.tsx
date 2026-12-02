@@ -1,5 +1,6 @@
 import { CheckboxField } from '@/components/ui/CheckboxField'
 import { BellIcon } from '@/components/ui/icons'
+import { PhoneChecklist } from './PhoneChecklist'
 import { ReminderField } from './ReminderField'
 import type { Settings } from './settings'
 import { SettingsSection } from './SettingsSection'
@@ -21,6 +22,7 @@ export function NotificationsSection({ draft, admin, onChange }: Props) {
         checked={draft.officeDetection}
         onChange={(officeDetection) => onChange({ officeDetection })}
       />
+      {draft.officeDetection && <PhoneChecklist />}
 
       <ReminderField
         label="Clôture vélo"

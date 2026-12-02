@@ -44,6 +44,7 @@ src/
 │   ├── dates.ts       # Jours 'YYYY-MM-DD', dates des Sheets (numéros de série), semaines, format français
 │   ├── text.ts        # Comparaison de noms (casse, accents, espaces), majuscule initiale
 │   ├── officeWatch.ts # Pont vers la vérification du bureau en arrière-plan (plugin natif OfficeWatch)
+│   ├── phoneSettings.ts # Ce que le téléphone permet à la vérification en arrière-plan (plugin natif PhoneSettings)
 │   ├── discord.ts     # Partage vers Discord (plugin natif DiscordShare ; téléchargement dans un navigateur)
 │   └── storage.ts, useHashPath.ts, leaveGuard.ts, androidBack.ts, motion.ts, publicIp.ts
 ├── features/auth/     # Connexion Google (API publique : index.ts)
@@ -319,6 +320,14 @@ ou bouton retour d'Android) avec des changements demande confirmation
   changement de réglage. Règles, comparaison d'IP et heures (13 h, 18 h)
   existent en Java et en TypeScript (doublon assumé ; les tests portent sur
   le TypeScript). Jours fériés non exclus.
+- Réglages, sous « Arrivée au bureau » : « Ce téléphone » (`PhoneChecklist`,
+  plugin `PhoneSettingsPlugin.java`) dit si les notifications sont autorisées,
+  si l'app échappe à l'optimisation de batterie et si l'arrière-plan est
+  restreint, chaque problème avec son bouton (fenêtre système d'exemption de
+  batterie, permission `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`). Relu au retour
+  dans l'app. Les restrictions propres à Xiaomi (vu sur un Xiaomi : sans
+  « Aucune restriction », aucune notification) ne se lisent pas : un conseil
+  et l'écran d'infos de l'app.
 
 ### Connexion Google
 
@@ -386,6 +395,21 @@ ou bouton retour d'Android) avec des changements demande confirmation
   refuse un nom d'onglet déjà pris, comme Google). Aujourd'hui = lundi
   2 novembre 2026 (option `now`).
 - Tâche terminée = `make check` vert.
+
+## Version web (iPhone)
+
+Le même build, publié sur GitHub Pages à chaque push sur `main`
+(`.github/workflows/pages.yml`, sans `.env.local` : pas d'administration),
+installable depuis Safari (`public/manifest.webmanifest`, icônes de
+`public/icons/`, régénérées par `make icons`). Pas de service worker : l'app a
+besoin du réseau de toute façon, et rien ne risque d'y rester en cache. Hors de
+l'app Android (`Capacitor.isNativePlatform()`), les fonctions natives sont
+neutres : pas de section Notifications dans les réglages, pas de vérification
+en arrière-plan, partage Discord par le menu de partage du système (Web Share
+avec l'image) ou, à défaut, image téléchargée et message copié. La connexion
+web dure une heure. Adresse déclarée dans le client OAuth Web (origine et URI
+de redirection, la page elle-même : le plugin renvoie sur
+`origin + pathname`).
 
 ## Android
 

@@ -22,6 +22,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         // The app's own plugins, registered before the bridge starts.
         registerPlugin(DiscordSharePlugin.class);
         registerPlugin(OfficeWatchPlugin.class);
+        registerPlugin(PhoneSettingsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

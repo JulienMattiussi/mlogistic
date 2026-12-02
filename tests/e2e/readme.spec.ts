@@ -27,6 +27,6 @@ test('readme screenshots', async ({ page }) => {
   await shoot(page, 'bike')
 
   await openSignedIn(page, '/settings')
-  await page.getByRole('region', { name: 'Notifications' }).scrollIntoViewIfNeeded()
+  await page.getByRole('region', { name: 'Discord' }).scrollIntoViewIfNeeded()
   await shoot(page, 'settings')
 })
