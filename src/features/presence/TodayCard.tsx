@@ -3,10 +3,12 @@ import { useAcceptRequest, useOfficeSightings } from '@/features/office'
 import { CalendarIcon } from '@/components/ui/icons'
 import { LinkButton } from '@/components/ui/LinkButton'
 import { LoadMessage } from '@/components/ui/LoadMessage'
+import { monthName } from '@/lib/calendar'
 import { formatDay, localIsoDate } from '@/lib/dates'
 import { tellWatchToday } from '@/lib/officeWatch'
 import { paths } from '@/paths'
 import { DayPicker } from './DayPicker'
+import { formatTally, monthTally } from './monthTally'
 import { OfficeBanner } from './OfficeBanner'
 import { officeSuggestion, todayForWatch } from './officeSuggestion'
 import { SaveError } from './SaveError'
@@ -84,6 +86,11 @@ export function TodayCard() {
           <p className="text-muted">Pas de saisie aujourd’hui (week-end ou jour férié).</p>
         ))}
       <SaveError message={saveError} onReload={reload} />
+      {state.status === 'ready' && (
+        <p className="text-sm text-muted">
+          {monthName(now.getMonth())} : {formatTally(monthTally(state.data.days))}
+        </p>
+      )}
       <LinkButton to={paths.presence}>
         <CalendarIcon />
         Tout le mois

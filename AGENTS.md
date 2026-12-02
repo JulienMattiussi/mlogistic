@@ -118,6 +118,9 @@ ou bouton retour d'Android) avec des changements demande confirmation
 
 ### Présence
 
+- Accueil, sous le choix du jour : le mois en cours tel que le récap des
+  congés à valider le comptera (`monthTally`, pur) : jours `A` (demi-journée
+  à 0,5) et jours ouvrés encore vides du mois entier.
 - Saisie : journée entière par défaut ; le mode « Matin / après-midi » s'ouvre
   à la demande (ou seul sur une demi-journée déjà saisie) et n'écrit qu'une
   fois les deux moitiés choisies. Codes écrits en majuscules, en RAW.
@@ -407,7 +410,9 @@ l'app Android (`Capacitor.isNativePlatform()`), les fonctions natives sont
 neutres : pas de section Notifications dans les réglages, pas de vérification
 en arrière-plan, partage Discord par le menu de partage du système (Web Share
 avec l'image) ou, à défaut, image téléchargée et message copié. La connexion
-web dure une heure. Adresse déclarée dans le client OAuth Web (origine et URI
+web dure une heure. Les écrans sont calés sur les bords de l'écran (`Screen` :
+`fixed inset-0`), pas sur `100dvh`, que Safari raccourcit d'autant que la barre
+d'état une fois l'app installée sur iPhone. Adresse déclarée dans le client OAuth Web (origine et URI
 de redirection, la page elle-même : le plugin renvoie sur
 `origin + pathname`).
 

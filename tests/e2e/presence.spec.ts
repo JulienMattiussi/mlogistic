@@ -14,6 +14,8 @@ test('home: today is filled in one tap, without scrolling', async ({ page }) => 
     () => document.documentElement.scrollHeight > document.documentElement.clientHeight,
   )
   expect(scrolls).toBe(false)
+  // The month so far, as the recap to validate will count it: Friday 6 is an A.
+  await expect(today.getByText(/^Novembre : 1 jour de congés · \d+ jours à saisir$/)).toBeVisible()
   await page.screenshot({ path: shot('home') })
 
   await today.getByRole('button', { name: 'Télétravail' }).tap()
