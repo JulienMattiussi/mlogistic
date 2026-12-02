@@ -83,9 +83,13 @@ async function renewOnNative(): Promise<void> {
 
 /** The user signed in on a previous launch, if Google still holds the session. */
 export async function restoreSession(): Promise<GoogleUser | null> {
-  const user = readJson<GoogleUser>(USER_KEY)
-  if (!user || !GOOGLE_WEB_CLIENT_ID) return null
+  if (!GOOGLE_WEB_CLIENT_ID) return null
+  // Even with nobody to restore: set up now, the sign-in button opens Google's
+  // window straight away. An installed iPhone app refuses a window opened once
+  // the setup is done, too long after the tap (« Failed to open popup »).
   await ready()
+  const user = readJson<GoogleUser>(USER_KEY)
+  if (!user) return null
   await renewOnNative()
   const { isLoggedIn } = await SocialLogin.isLoggedIn({ provider: 'google' })
   if (isLoggedIn) return user
