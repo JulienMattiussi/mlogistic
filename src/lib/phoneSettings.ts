@@ -8,8 +8,6 @@ export interface PhoneStatus {
   batteryExempt: boolean
   /** Background activity restricted by the user (Android 9+). */
   backgroundRestricted: boolean
-  /** Xiaomi adds restrictions of its own, out of the app's sight. */
-  xiaomi: boolean
 }
 
 interface PhoneSettingsPlugin {

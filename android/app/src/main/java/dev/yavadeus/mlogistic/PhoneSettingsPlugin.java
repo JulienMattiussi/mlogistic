@@ -14,13 +14,12 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import java.util.Locale;
 
 /**
  * What the phone allows the background office check (lib/phoneSettings.ts):
  * notifications, battery optimisation, background restriction, and the
- * screens to change them. Xiaomi's own restrictions cannot be read: only the
- * brand is told, for the app to give its advice.
+ * screens to change them. Makers' own battery savers (Xiaomi, Samsung...)
+ * cannot be read: the app only gives advice.
  */
 @CapacitorPlugin(name = "PhoneSettings")
 public class PhoneSettingsPlugin extends Plugin {
@@ -37,12 +36,10 @@ public class PhoneSettingsPlugin extends Plugin {
             ActivityManager activities = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             backgroundRestricted = activities != null && activities.isBackgroundRestricted();
         }
-        String brand = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(Locale.ROOT);
         JSObject result = new JSObject();
         result.put("notifications", NotificationManagerCompat.from(context).areNotificationsEnabled());
         result.put("batteryExempt", batteryExempt);
         result.put("backgroundRestricted", backgroundRestricted);
-        result.put("xiaomi", brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco"));
         call.resolve(result);
     }
 

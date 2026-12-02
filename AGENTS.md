@@ -331,8 +331,9 @@ ou bouton retour d'Android) avec des changements demande confirmation
   si l'app échappe à l'optimisation de batterie et si l'arrière-plan est
   restreint, chaque problème avec son bouton (fenêtre système d'exemption de
   batterie, permission `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`). Relu au retour
-  dans l'app. Les restrictions propres à Xiaomi (vu sur un Xiaomi : sans
-  « Aucune restriction », aucune notification) ne se lisent pas : un conseil
+  dans l'app. Les économiseurs de batterie propres aux fabricants (vu sur un
+  Xiaomi : sans « Aucune restriction », aucune notification ; Samsung, Oppo
+  en ont aussi) ne se lisent pas : un conseil générique, sur tout téléphone,
   et l'écran d'infos de l'app.
 
 ### Connexion Google

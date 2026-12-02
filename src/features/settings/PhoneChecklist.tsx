@@ -93,17 +93,16 @@ export function PhoneChecklist() {
           </li>
         ))}
       </ul>
-      {status.xiaomi && (
-        <div className="flex flex-col items-start gap-2 text-sm text-muted">
-          <p>
-            Sur ce Xiaomi, vérifie aussi dans les infos de l’appli : Batterie sur « Aucune
-            restriction ».
-          </p>
-          <Button size="sm" onClick={() => void openAppSettings()}>
-            Ouvrir les infos de l’appli
-          </Button>
-        </div>
-      )}
+      <div className="flex flex-col items-start gap-2 text-sm text-muted">
+        <p>
+          Attention : certains fabricants (Xiaomi, Samsung, Oppo...) ajoutent leur propre
+          économiseur de batterie, que l’app ne peut pas lire. Si les notifications n’arrivent pas,
+          mets la batterie de l’appli sans restriction dans ses infos.
+        </p>
+        <Button size="sm" onClick={() => void openAppSettings()}>
+          Ouvrir les infos de l’appli
+        </Button>
+      </div>
     </div>
   )
 }

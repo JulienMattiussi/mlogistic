@@ -56,8 +56,8 @@
    les liens de ses Sheets dans les réglages.
 4. Dans **Réglages > Notifications**, l'encadré « Ce téléphone » signale ce qui
    empêcherait les notifications d'arriver (batterie, autorisations), avec le
-   bouton pour corriger. Sur un Xiaomi, mettre la batterie de l'app sur
-   « Aucune restriction ».
+   bouton pour corriger. Certains fabricants (Xiaomi, Samsung, Oppo...) ont en
+   plus leur propre économiseur de batterie : y mettre l'app sans restriction.
 
 ### iPhone, ou tout navigateur (version web)
 

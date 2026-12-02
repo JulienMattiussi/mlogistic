@@ -17,7 +17,6 @@ it('says what holds the background check back, with the way to fix it', async ()
     notifications: true,
     batteryExempt: false,
     backgroundRestricted: false,
-    xiaomi: true,
   })
   render(<PhoneChecklist />)
 
@@ -26,7 +25,7 @@ it('says what holds the background check back, with the way to fix it', async ()
   await userEvent.click(screen.getByRole('button', { name: 'Lever la restriction' }))
   expect(phone.openBatteryExemption).toHaveBeenCalled()
   expect(screen.queryByRole('button', { name: 'Autoriser' })).toBeNull()
-  // Xiaomi's own restrictions cannot be read: only advice and its screen.
+  // Makers' own battery savers cannot be read: only advice and the app's screen.
   await userEvent.click(screen.getByRole('button', { name: 'Ouvrir les infos de l’appli' }))
   expect(phone.openAppSettings).toHaveBeenCalled()
 })
