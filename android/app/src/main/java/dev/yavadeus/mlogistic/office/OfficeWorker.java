@@ -77,10 +77,12 @@ public class OfficeWorker extends Worker {
                 : "Ton téléphone est sur le réseau du bureau : touche pour passer en Présentiel.";
             // An empty afternoon leaves the morning to pick: no one-tap answer then.
             String action = code == null ? (afternoon ? null : "Saisir Présentiel") : "Passer en Présentiel";
-            if (notify(context, title, text, action)) prefs.markToday(notified);
+            String to = afternoon ? cell(morningCode, "P") : cell("P", code == null ? "P" : afternoonCode);
+            if (notify(context, title, text, action, cell(morningCode, afternoonCode), to)) prefs.markToday(notified);
         } else if (hour >= END_OF_DAY_HOUR && "P".equals(afternoonCode) && !prefs.seenThisAfternoon()
                 && !prefs.isToday(OfficePrefs.NOTIFIED_EVENING)) {
-            if (notify(context, "Pas vu au bureau cet après-midi", "Télétravail cet après-midi ? Touche pour corriger ta présence.", "Télétravail l'après-midi")) {
+            String from = cell(morningCode, afternoonCode);
+            if (notify(context, "Pas vu au bureau cet après-midi", "Télétravail cet après-midi ? Touche pour corriger ta présence.", "Télétravail l'après-midi", from, cell(morningCode, "T"))) {
                 prefs.markToday(OfficePrefs.NOTIFIED_EVENING);
             }
         }
@@ -114,12 +116,21 @@ public class OfficeWorker extends Worker {
         }
     }
 
-    /** False when notifications are off for the app: tried again on the next run. */
+    /** A day as the sheet's cell reads: "P", "T/P", "" when unset. */
+    private static String cell(String morning, String afternoon) {
+        if (morning == null && afternoon == null) return "";
+        if (morning != null && morning.equals(afternoon)) return morning;
+        return (morning == null ? "" : morning) + "/" + (afternoon == null ? "" : afternoon);
+    }
+
     /**
-     * The app opens on a tap; on the action button, it opens and writes the
-     * suggestion at once (mlogistic://office/accept, read by lib/officeWatch.ts).
+     * False when notifications are off for the app: tried again on the next run.
+     * The app opens on a tap; on the action button, it opens and writes `to`
+     * at once, if today is still `from` (mlogistic://office/accept, read by
+     * lib/officeWatch.ts): the proposal travels with the button, since by the
+     * time it is tapped the app's own suggestion may differ (the morning over).
      */
-    private static boolean notify(Context context, String title, String text, String action) {
+    private static boolean notify(Context context, String title, String text, String action, String from, String to) {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
         if (!manager.areNotificationsEnabled()) return false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -137,7 +148,11 @@ public class OfficeWorker extends Worker {
         if (action != null) {
             Intent accept = new Intent(context, MainActivity.class)
                 .setAction(Intent.ACTION_VIEW)
-                .setData(Uri.parse(ACCEPT_URL))
+                .setData(Uri.parse(ACCEPT_URL).buildUpon()
+                    .appendQueryParameter("date", OfficePrefs.today())
+                    .appendQueryParameter("from", from)
+                    .appendQueryParameter("to", to)
+                    .build())
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent acceptTap = PendingIntent.getActivity(context, 1, accept, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             notification.addAction(R.drawable.ic_stat_mlogistic, action, acceptTap);

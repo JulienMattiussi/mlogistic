@@ -1,5 +1,5 @@
 import { AFTERNOON_HOUR, type OfficeSightings } from '@/features/office'
-import { halfDay, type Code, type DayValue } from './codes'
+import { halfDay, parseDayValue, type Code, type DayValue } from './codes'
 
 /** From this hour on, an afternoon set to Présentiel without the office seen is questioned. */
 const END_OF_DAY_HOUR = 18
@@ -67,4 +67,22 @@ export function todayForWatch(value: DayValue): {
   if (value.kind === 'other') return { morning: '?', afternoon: '?' }
   const halves = halvesOf(value)
   return halves ? { morning: halves[0], afternoon: halves[1] } : { morning: null, afternoon: null }
+}
+
+/**
+ * The value a notification's button wrote, if today is still as the
+ * notification saw it (`from`); otherwise nothing: the banner shows what is
+ * suggested now.
+ */
+export function acceptedValue(
+  request: { date: string; from: string; to: string },
+  date: string,
+  value: DayValue,
+): DayValue | null {
+  if (request.date !== date) return null
+  const same = (a: DayValue, b: DayValue) =>
+    JSON.stringify(todayForWatch(a)) === JSON.stringify(todayForWatch(b))
+  if (!same(parseDayValue(request.from), value)) return null
+  const to = parseDayValue(request.to)
+  return to.kind === 'full' || to.kind === 'half' ? to : null
 }

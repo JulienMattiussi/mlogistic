@@ -306,8 +306,11 @@ ou bouton retour d'Android) avec des changements demande confirmation
 - La notification a un bouton quand la réponse tient en un tap (« Saisir
   Présentiel », « Passer en Présentiel », « Télétravail l'après-midi » ; pas
   pour un après-midi vide, le matin restant à choisir) : il ouvre l'app sur
-  `mlogistic://office/accept` (`onAcceptRequest`, `acceptRequest.ts`), qui
-  va à l'accueil et écrit aussitôt la proposition du jour.
+  `mlogistic://office/accept?date=&from=&to=` (`onAcceptRequest`,
+  `acceptRequest.ts`), qui va à l'accueil et écrit aussitôt ce que la
+  notification proposait (`to`), si le jour est encore tel qu'elle l'a vu
+  (`from`, `acceptedValue`) : entre la notification et le tap, la proposition
+  de l'app a pu changer (une notification du matin touchée après 13 h).
 - Le jour lu est confié à Android (`tellWatchToday`, demi-journée par
   demi-journée, `?` pour l'illisible), qui retire alors sa notification.
 - En arrière-plan (Android seulement, `android/.../office/`) : un travail

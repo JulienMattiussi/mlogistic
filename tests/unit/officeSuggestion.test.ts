@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { officeSuggestion, todayForWatch } from '@/features/presence/officeSuggestion'
+import { parseAcceptUrl } from '@/lib/officeWatch'
+import {
+  acceptedValue,
+  officeSuggestion,
+  todayForWatch,
+} from '@/features/presence/officeSuggestion'
 
 const sightings = (morning: boolean, afternoon: boolean, watching = true) => ({
   seen: { morning, afternoon },
@@ -60,4 +65,33 @@ it('tells the background check today’s halves', () => {
   expect(todayForWatch(empty)).toEqual({ morning: null, afternoon: null })
   expect(todayForWatch(full('P'))).toEqual({ morning: 'P', afternoon: 'P' })
   expect(todayForWatch({ kind: 'other', raw: 'RTT' })).toEqual({ morning: '?', afternoon: '?' })
+})
+
+describe('acceptedValue', () => {
+  const date = '2026-12-02'
+
+  it('writes what the notification proposed, even once the suggestion changed', () => {
+    // Proposed in the morning (whole day), tapped after 13 h: still the whole day.
+    expect(acceptedValue({ date, from: '', to: 'P' }, date, empty)).toEqual(full('P'))
+    expect(acceptedValue({ date, from: 'T', to: 'P/T' }, date, full('T'))).toEqual({
+      kind: 'half',
+      morning: 'P',
+      afternoon: 'T',
+    })
+  })
+
+  it('writes nothing when today changed since, or for another day', () => {
+    expect(acceptedValue({ date, from: '', to: 'P' }, date, full('T'))).toBeNull()
+    expect(acceptedValue({ date: '2026-12-01', from: '', to: 'P' }, date, empty)).toBeNull()
+  })
+})
+
+it('reads the notification button’s link', () => {
+  expect(parseAcceptUrl('mlogistic://office/accept?date=2026-12-02&from=T%2FP&to=P')).toEqual({
+    date: '2026-12-02',
+    from: 'T/P',
+    to: 'P',
+  })
+  expect(parseAcceptUrl('mlogistic://office/accept')).toBeNull()
+  expect(parseAcceptUrl('mlogistic://other?to=P&date=x')).toBeNull()
 })

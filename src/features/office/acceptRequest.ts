@@ -1,22 +1,23 @@
 import { useSyncExternalStore } from 'react'
+import type { AcceptRequest } from '@/lib/officeWatch'
 
 /**
- * The notification's button was tapped: today's suggestion is to be written
- * as soon as the home screen has it. Shared by the listener (in App) and the
+ * The notification's button was tapped: what it proposed is to be written as
+ * soon as the home screen has today. Shared by the listener (in App) and the
  * card that writes.
  */
-let pending = false
+let pending: AcceptRequest | null = null
 const listeners = new Set<() => void>()
 
-function set(value: boolean) {
+function set(value: AcceptRequest | null) {
   pending = value
   listeners.forEach((notify) => notify())
 }
 
-export const requestAccept = () => set(true)
-const clear = () => set(false)
+export const requestAccept = (request: AcceptRequest) => set(request)
+const clear = () => set(null)
 
-export function useAcceptRequest(): [boolean, () => void] {
+export function useAcceptRequest(): [AcceptRequest | null, () => void] {
   const value = useSyncExternalStore(
     (onChange) => {
       listeners.add(onChange)

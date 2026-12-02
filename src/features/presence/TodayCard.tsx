@@ -10,7 +10,7 @@ import { paths } from '@/paths'
 import { DayPicker } from './DayPicker'
 import { formatTally, monthTally } from './monthTally'
 import { OfficeBanner } from './OfficeBanner'
-import { officeSuggestion, todayForWatch } from './officeSuggestion'
+import { acceptedValue, officeSuggestion, todayForWatch } from './officeSuggestion'
 import { SaveError } from './SaveError'
 import { usePresenceMonth } from './usePresenceMonth'
 
@@ -27,14 +27,14 @@ export function TodayCard() {
     day?.workday && sightings ? officeSuggestion(day.value, sightings, now.getHours()) : null
   const officeHalf = suggestion?.kind === 'half' ? suggestion.half : null
 
-  // The notification's button: its suggestion written as soon as known.
-  const [acceptWanted, acceptDone] = useAcceptRequest()
+  // The notification's button: what it proposed, written as soon as today is read.
+  const [accepted, acceptDone] = useAcceptRequest()
   useEffect(() => {
-    if (!acceptWanted || !day || !sightings) return
+    if (!accepted || !day) return
     acceptDone()
-    if (suggestion?.kind === 'day') void saveDay(day.date, { kind: 'full', code: 'P' })
-    else if (suggestion?.kind === 'change') void saveDay(day.date, suggestion.value)
-  }, [acceptWanted, acceptDone, day, sightings, suggestion, saveDay])
+    const value = acceptedValue(accepted, day.date, day.value)
+    if (value) void saveDay(day.date, value)
+  }, [accepted, acceptDone, day, saveDay])
 
   // The background check suggests from today's presence: it learns it here.
   const watched = day ? JSON.stringify(todayForWatch(day.value)) : null

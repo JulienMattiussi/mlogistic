@@ -14,8 +14,8 @@ export function useOfficeWatchSync(): void {
   const { officeIps, officeDetection } = useSettings()
   useEffect(
     () =>
-      onAcceptRequest(() => {
-        requestAccept()
+      onAcceptRequest((request) => {
+        requestAccept(request)
         navigate(paths.home)
       }),
     [],
