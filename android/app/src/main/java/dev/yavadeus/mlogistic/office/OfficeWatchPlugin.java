@@ -55,6 +55,14 @@ public class OfficeWatchPlugin extends Plugin {
         call.resolve(result);
     }
 
+    /** Whether the link the app was opened on comes from our notification (OfficePrefs.newAcceptKey). */
+    @PluginMethod
+    public void takeAcceptKey(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("valid", new OfficePrefs(getContext()).takeAcceptKey(call.getString("key")));
+        call.resolve(result);
+    }
+
     /** The month's presence from the app; the notification shown, if any, is settled by opening it. */
     @PluginMethod
     public void setDays(PluginCall call) {

@@ -70,6 +70,10 @@ function applyBatch(workbook: Workbook, ids: Map<string, number>, requests: obje
       entries.splice(insertSheetIndex, 0, [newSheetName, copy])
       Object.assign(workbook, Object.fromEntries(entries))
       ids.set(newSheetName, newSheetId)
+    } else if (request.addSheet) {
+      const { properties } = request.addSheet as { properties: { sheetId: number; title: string } }
+      workbook[properties.title] = Array.from({ length: 50 }, () => [])
+      ids.set(properties.title, properties.sheetId)
     } else if (request.updateSheetProperties) {
       const { properties } = request.updateSheetProperties as {
         properties: { sheetId: number; title: string }
@@ -187,6 +191,8 @@ interface Options {
     sharingHidden?: boolean
     folderHidden?: boolean
   }
+  /** The bike workbook lost its formulas: nothing is worked out but by the app. */
+  bikeWithoutFormulas?: boolean
   /** Over the default settings (office IPs, say). */
   settings?: object
   /** The settings file already in Drive's hidden folder (another device saved it). */
@@ -207,6 +213,7 @@ export async function openSignedIn(
     workbooks = {},
     now = new Date(2026, 10, 2, 9),
     drive = {},
+    bikeWithoutFormulas = false,
     settings = {},
     appSettings = null,
   } = typeof options === 'string' ? { path: options } : options
@@ -381,7 +388,7 @@ export async function openSignedIn(
         const message = `Invalid requests: ${(error as Error).message}`
         return route.fulfill({ status: 400, json: { error: { message } } })
       }
-      recomputeBike(draft)
+      if (!bikeWithoutFormulas) recomputeBike(draft)
       for (const key of Object.keys(workbook)) delete workbook[key]
       Object.assign(workbook, draft)
       ids.clear()
@@ -393,6 +400,9 @@ export async function openSignedIn(
       return route.fulfill({
         json: { sheets: [...ids.values()].map((sheetId) => ({ properties: { sheetId } })) },
       })
+    }
+    if (url.searchParams.get('fields') === 'properties.title') {
+      return route.fulfill({ json: { properties: { title: names.get(id!) ?? 'Classeur' } } })
     }
     if (url.searchParams.has('fields')) {
       return route.fulfill({
@@ -416,6 +426,16 @@ export async function openSignedIn(
       return route.fulfill({ json: {} })
     }
     const values = grid.slice(from.row, to.row + 1).map((row) => row.slice(from.col, to.col + 1))
+    if (
+      tab === 'Calculs' &&
+      !bikeWithoutFormulas &&
+      url.searchParams.get('valueRenderOption') === 'FORMULA'
+    ) {
+      // Read from A1: the cells recomputeBike works out.
+      for (const row of [3, 5, 7]) values[row]![18] = '=...'
+      values[11]![17] = '=...'
+      for (const row of values.slice(13, 44)) row[16] = row[17] = '=...'
+    }
     return route.fulfill({ json: { values } })
   })
   await page.goto(`/#${path}`)

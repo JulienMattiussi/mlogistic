@@ -93,7 +93,7 @@ apps-script/           # Script Apps Script (images du nouveau mois) et sa proc�
 ### Réglages
 
 Sheets de présence (un par année, `presenceSheets` ; sous chaque lien, le titre
-du classeur lu dans Drive pour vérifier que c'est le bon, `SheetUrlField` ; l'app prend celui de
+du classeur (`readTitle`, API Sheets) pour vérifier que c'est le bon, `SheetUrlField` ; l'app prend celui de
 l'année affichée, `presenceSheetFor` ; l'ancienne URL unique devient celle de
 l'année en cours à la lecture), nom de l'utilisateur tel qu'écrit en colonne A
 (vide : son nom Google), Sheet vélo (URL), IP publiques du bureau (box
@@ -326,6 +326,10 @@ ou bouton retour d'Android) avec des changements demande confirmation
   notification proposait (`to`), si le jour est encore tel qu'elle l'a vu
   (`from`, `acceptedValue`) : entre la notification et le tap, la proposition
   de l'app a pu changer (une notification du matin touchée après 13 h).
+- N'importe quelle app du téléphone peut ouvrir la nôtre sur un tel lien : il
+  porte donc une clé aléatoire à usage unique (`key`), tirée et gardée par
+  Android à chaque notification (`OfficePrefs.newAcceptKey`), vérifiée avant
+  d'écrire (`takeAcceptKey`). Tout nouveau lien qui agit doit faire de même.
 - Le mois lu est confié à Android (`tellWatchDays`, jour par jour et
   demi-journée par demi-journée, `?` pour l'illisible ; `OfficePrefs` garde
   les jours à venir), qui retire alors sa notification : un mois saisi
@@ -360,7 +364,10 @@ ou bouton retour d'Android) avec des changements demande confirmation
 
 - Seuls les comptes `@marmelab.com` passent : filtre `hostedDomain` du plugin
   sur Android, puis vérification de l'e-mail (déconnexion sinon).
-- Scopes Sheets, Drive et `drive.appdata` demandés dès la connexion (`config.ts`). Sur Android,
+- Scopes Sheets et `drive.appdata` demandés dès la connexion (`config.ts`). Le
+  Drive complet s'y ajoute seulement dans un build avec administration
+  (`VITE_ADMIN_EMAILS`) : seule la nouvelle année s'en sert. Ne rien écrire
+  hors de `admin/` qui en ait besoin. Sur Android,
   des scopes en plus du profil exigent la `MainActivity` modifiée
   (`ModifiedMainActivityForSocialLoginPlugin`, qui relaie `onActivityResult`) :
   ne pas la remettre en `BridgeActivity` simple.
@@ -399,6 +406,11 @@ ou bouton retour d'Android) avec des changements demande confirmation
   serveur à nous.
 - Écriture dans un Sheet partagé : toujours au premier plan, après action ou
   validation de l'utilisateur, jamais en silence depuis l'arrière-plan.
+- CSP posée au build (`vite.config.ts`) : une nouvelle API à appeler s'ajoute à
+  son `connect-src`, sinon l'appel est bloqué (pas sous `make start`).
+- Rien de l'app n'est sauvegardé par Android (`allowBackup`,
+  `data_extraction_rules.xml`) ; `FileProvider` ne prête que `cache/share`.
+  Le plugin de connexion n'embarque que Google (`capacitor.config.ts`).
 - Alias `@/` pour les imports internes, jamais de `../../`.
 - Couleurs : jetons sémantiques de `theme.css` uniquement, jamais en dur. Un
   jeton nouveau a sa valeur dans les deux thèmes. Les e2e et les captures du

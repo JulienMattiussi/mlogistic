@@ -42,6 +42,12 @@ utilisé est bien de type Google Sheets, pas le `.ods` importé).
     `S8` (`=S6*C8`) ;
   - la ligne 44 porte toujours un 31e jour : pour un mois plus court, c'est le
     1er du mois suivant, à ne jamais cocher (`COUNTA` le compterait).
+- Certaines copies de ce classeur n'ont plus de formules, seulement des
+  valeurs (dates `12/1/26` relues comme le 12 janvier, totaux figés). L'app
+  s'en accommode : le jour n est lu ligne 13 + n, sans regarder la colonne `Q`,
+  et à chaque écriture elle remplit elle-même dates, libellés et totaux dans
+  les cellules sans formule (`computedRequests`). Les formules présentes ne
+  sont jamais remplacées.
 - `Historique MM-YYYY` : copie **en valeurs** du bloc `Calculs!P4:S44`, collée
   en `A1` (totaux en `C1:D5`, planning en `A9:D41`, `x` en colonne D), la plus
   récente en tête (juste après `Calculs`). Les anciens mois marquent les jours

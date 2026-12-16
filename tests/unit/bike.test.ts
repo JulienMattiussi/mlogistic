@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  computedRequests,
   monthDays,
   readBikeMonth,
   rideRequest,
@@ -15,7 +16,8 @@ import {
 } from '@/features/bike/history'
 import { formatTotals } from '@/features/bike/format'
 import { mismatches, suggestionOf } from '@/features/bike/suggest'
-import { bikeGrid } from '../support/bikeGrid'
+import { serialOf } from '@/lib/dates'
+import { bikeGrid, frozenBikeGrid } from '../support/bikeGrid'
 
 describe('readBikeMonth', () => {
   it('reads the month, its rides and the sheet’s totals', () => {
@@ -35,6 +37,46 @@ describe('readBikeMonth', () => {
 
   it('refuses a tab that is not the Calculs one', () => {
     expect(() => readBikeMonth([[], []])).toThrow('Ce n’est pas l’onglet Calculs attendu')
+  })
+
+  it('reads a copy without formulas, its dates wrong, as the original', () => {
+    const { days } = readBikeMonth(frozenBikeGrid(2026, 12, [1, 14], 7))
+    expect(days).toEqual(readBikeMonth(bikeGrid(2026, 12, [1, 14])).days)
+  })
+
+  it('refuses rows that moved: a ride would land on another day', () => {
+    const grid = bikeGrid(2026, 12, [])
+    grid.splice(20, 0, [])
+    expect(() => readBikeMonth(grid)).toThrow('Ce n’est pas l’onglet Calculs attendu')
+  })
+})
+
+describe('computedRequests', () => {
+  const totals = { days: 2, km: 9.2, euros: 2.3 }
+  type Request = {
+    updateCells: {
+      start: { rowIndex: number; columnIndex: number }
+      rows: { values: { userEnteredValue: object }[] }[]
+    }
+  }
+
+  it('fills in what the lost formulas worked out, the next month’s 1st included', () => {
+    const requests = computedRequests(7, [], { year: 2026, month: 10 }, totals) as Request[]
+    const at = (row: number, col: number) =>
+      requests.find(
+        ({ updateCells: { start } }) => start.rowIndex === row - 1 && start.columnIndex === col,
+      )?.updateCells.rows[0]!.values[0]!.userEnteredValue
+    expect(at(4, 18)).toEqual({ numberValue: 2 })
+    expect(at(8, 18)).toEqual({ numberValue: 2.3 })
+    expect(at(12, 17)).toEqual({ stringValue: 'novembre' })
+    expect(at(15, 16)).toEqual({ numberValue: serialOf(2026, 10, 2) })
+    expect(at(15, 17)).toEqual({ stringValue: 'lundi 2' })
+    expect(at(44, 16)).toEqual({ numberValue: serialOf(2026, 11, 1) })
+  })
+
+  it('never writes over a formula', () => {
+    const formulas = Array.from({ length: 44 }, () => Array.from({ length: 19 }, () => '=A1'))
+    expect(computedRequests(7, formulas, { year: 2026, month: 10 }, totals)).toEqual([])
   })
 })
 

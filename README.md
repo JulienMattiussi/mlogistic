@@ -187,7 +187,7 @@ variables > Actions**) :
 1. <https://console.cloud.google.com>, organisation `marmelab.com` : **Nouveau projet** `mLogistic`.
 2. **API et services > Bibliothèque**, activer :
    - **Google Sheets API** : lire et écrire les classeurs ;
-   - **Google Drive API** : copier le classeur de l'année et ses partages ;
+   - **Google Drive API** : réglages de chacun (dossier caché de l'app) ; pour l'administration, copier le classeur de l'année et ses partages ;
    - **Apps Script API** : appeler le script qui retire les images.
 
 ### 2. Écran de consentement

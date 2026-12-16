@@ -2,15 +2,16 @@ package dev.yavadeus.mlogistic.office;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Locale;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import java.util.Locale;
-import java.util.Set;
 
 /**
  * What the background check needs, kept by Android: the office IPs (handed
@@ -26,6 +27,7 @@ final class OfficePrefs {
     private static final String SEEN_AFTERNOON = "seenAfternoon";
     /** {"2026-12-10": ["P", "T"], ...}: the presence by day, as the app last read it. */
     private static final String DAYS = "days";
+    private static final String ACCEPT_KEY = "acceptKey";
     static final String NOTIFIED_MORNING = "notifiedMorning";
     static final String NOTIFIED_AFTERNOON = "notifiedAfternoon";
     static final String NOTIFIED_EVENING = "notifiedEvening";
@@ -54,6 +56,27 @@ final class OfficePrefs {
 
     void markToday(String key) {
         prefs.edit().putString(key, today()).apply();
+    }
+
+    /**
+     * A random key for the notification's button. Any app on the phone can
+     * open ours on a link of its own making; only ours knows this key.
+     */
+    String newAcceptKey() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder key = new StringBuilder();
+        for (byte b : bytes) key.append(String.format(Locale.ROOT, "%02x", b));
+        prefs.edit().putString(ACCEPT_KEY, key.toString()).apply();
+        return key.toString();
+    }
+
+    /** Whether the key is the last notification's: true once only. */
+    boolean takeAcceptKey(String key) {
+        String expected = prefs.getString(ACCEPT_KEY, null);
+        if (expected == null || !expected.equals(key)) return false;
+        prefs.edit().remove(ACCEPT_KEY).apply();
+        return true;
     }
 
     boolean seenThisMorning() {

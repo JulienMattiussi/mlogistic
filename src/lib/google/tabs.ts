@@ -6,6 +6,15 @@ export interface Tab {
   sheetId: number
 }
 
+/** The workbook's title. From Sheets, not Drive: most users do not grant Drive. */
+export async function readTitle(token: string, spreadsheetId: string): Promise<string> {
+  const { properties } = await googleFetch<{ properties: { title: string } }>(
+    token,
+    `${SHEETS_API}/${spreadsheetId}?fields=properties.title`,
+  )
+  return properties.title
+}
+
 /** The tabs, in the workbook's order. */
 export async function listTabs(token: string, spreadsheetId: string): Promise<Tab[]> {
   const { sheets = [] } = await googleFetch<{ sheets?: { properties: Tab }[] }>(

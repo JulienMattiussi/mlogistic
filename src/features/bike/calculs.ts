@@ -1,4 +1,5 @@
-import { isoFromSerial, type IsoDate } from '@/lib/dates'
+import { monthName } from '@/lib/calendar'
+import { formatDay, isoFromSerial, serialOf, type IsoDate } from '@/lib/dates'
 import { SetupError } from '@/lib/errors'
 
 /** The Calculs tab: reading it, writing rides, switching months. */
@@ -10,10 +11,13 @@ const DAYS = { row: 3, col: 18 } // S4
 const KM = { row: 5, col: 18 } // S6
 const EUROS = { row: 7, col: 18 } // S8
 const MONTH = { row: 11, col: 16 } // Q12
+const MONTH_LABEL = { row: 11, col: 17 } // R12
 const YEAR = { row: 11, col: 18 } // S12
 export const FIRST_DAY_ROW = 13 // row 14
 const LAST_DAY_ROW = 43 // row 44
+const DAY_COL = 15 // P
 const DATE_COL = 16 // Q
+const LABEL_COL = 17 // R
 const RIDE_COL = 18 // S
 
 interface BikeDay {
@@ -33,7 +37,7 @@ export interface BikeMonth {
   year: number
   /** 0 for January. */
   month: number
-  /** The month's own days only: row 44 may hold the next month's 1st. */
+  /** The month's own days only: the rows go on to 31. */
   days: BikeDay[]
   kmPerDay: number
   /** Euros per km. */
@@ -47,28 +51,30 @@ const numberAt = (grid: unknown[][], { row, col }: { row: number; col: number })
   return typeof value === 'number' ? value : NaN
 }
 
-/** grid: the Calculs tab read from A1 (to S44), raw values. */
+/**
+ * grid: the Calculs tab read from A1 (to S44), raw values. Day n is on row
+ * 13 + n, whatever the dates of column Q say: a copy of the sheet without its
+ * formulas may hold wrong ones (12/1/26 read as January 12th).
+ */
 export function readBikeMonth(grid: unknown[][]): BikeMonth {
   const month = numberAt(grid, MONTH) - 1
   const year = numberAt(grid, YEAR)
-  if (!(month >= 0 && month < 12) || !Number.isInteger(year)) {
+  const daysInPlace = grid.slice(FIRST_DAY_ROW, LAST_DAY_ROW + 1).every((row, i) => {
+    const day = row[DAY_COL]
+    return typeof day !== 'number' || day === i + 1
+  })
+  if (!(month >= 0 && month < 12) || !Number.isInteger(year) || !daysInPlace) {
     throw new SetupError(
       'Ce n’est pas l’onglet Calculs attendu : vérifie le Sheet vélo dans les réglages.',
     )
   }
-  const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`
-  const days: BikeDay[] = []
-  for (let row = FIRST_DAY_ROW; row <= LAST_DAY_ROW; row++) {
-    const serial = grid[row]?.[DATE_COL]
-    if (typeof serial !== 'number') continue
-    const date = isoFromSerial(serial)
-    if (!date.startsWith(prefix)) continue
-    days.push({ date, row: row + 1, ridden: String(grid[row]?.[RIDE_COL] ?? '').trim() !== '' })
-  }
   return {
     year,
     month,
-    days,
+    days: monthDays(year, month).map((day) => ({
+      ...day,
+      ridden: String(grid[day.row - 1]?.[RIDE_COL] ?? '').trim() !== '',
+    })),
     kmPerDay: numberAt(grid, KM_PER_DAY),
     rate: numberAt(grid, RATE),
     totals: { days: numberAt(grid, DAYS), km: numberAt(grid, KM), euros: numberAt(grid, EUROS) },
@@ -131,4 +137,57 @@ export function switchRequest(calculsId: number, year: number, month: number): o
     },
   })
   return [at(MONTH, month + 1), at(YEAR, year)]
+}
+
+/**
+ * What the sheet's formulas work out (totals, dates, labels), written by the
+ * app in the cells that lost theirs: some copies of the sheet hold values
+ * only. Nothing for a sheet with its formulas. month: 0 for January.
+ *
+ * formulas: the Calculs tab read from A1 (to S44), as typed.
+ */
+export function computedRequests(
+  sheetId: number,
+  formulas: unknown[][],
+  { year, month }: { year: number; month: number },
+  totals: Totals,
+): object[] {
+  const write = (row: number, col: number, value: number | string, format?: object) => {
+    if (String(formulas[row]?.[col] ?? '').startsWith('=')) return []
+    return [
+      {
+        updateCells: {
+          start: { sheetId, rowIndex: row, columnIndex: col },
+          rows: [
+            {
+              values: [
+                {
+                  userEnteredValue:
+                    typeof value === 'number' ? { numberValue: value } : { stringValue: value },
+                  ...(format && { userEnteredFormat: format }),
+                },
+              ],
+            },
+          ],
+          fields: format ? 'userEnteredValue,userEnteredFormat.numberFormat' : 'userEnteredValue',
+        },
+      },
+    ]
+  }
+  const dateFormat = { numberFormat: { type: 'DATE', pattern: 'dd/mm/yyyy' } }
+  return [
+    ...write(DAYS.row, DAYS.col, totals.days),
+    ...write(KM.row, KM.col, totals.km),
+    ...write(EUROS.row, EUROS.col, totals.euros),
+    ...write(MONTH_LABEL.row, MONTH_LABEL.col, monthName(month).toLowerCase()),
+    // All 31 rows, as the formulas do: a shorter month goes on with the next one's 1st.
+    ...Array.from({ length: LAST_DAY_ROW - FIRST_DAY_ROW + 1 }, (_, i) => {
+      const serial = serialOf(year, month, i + 1)
+      const label = formatDay(isoFromSerial(serial), { weekday: 'long', day: 'numeric' })
+      return [
+        ...write(FIRST_DAY_ROW + i, DATE_COL, serial, dateFormat),
+        ...write(FIRST_DAY_ROW + i, LABEL_COL, label),
+      ]
+    }).flat(),
+  ]
 }

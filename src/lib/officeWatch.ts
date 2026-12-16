@@ -12,6 +12,7 @@ interface OfficeWatchPlugin {
   configure(options: { officeIps: string[]; enabled: boolean }): Promise<void>
   seenToday(): Promise<{ morning: boolean; afternoon: boolean }>
   setDays(options: { days: WatchDay[] }): Promise<void>
+  takeAcceptKey(options: { key: string }): Promise<{ valid: boolean }>
 }
 
 /** Native side: android/app/src/main/java/.../office/ (a WorkManager job and its notification). */
@@ -58,26 +59,35 @@ export interface AcceptRequest {
   to: string
 }
 
-export function parseAcceptUrl(url: string): AcceptRequest | null {
+export function parseAcceptUrl(url: string): { request: AcceptRequest; key: string } | null {
   if (!url.startsWith(ACCEPT_URL)) return null
   const params = new URL(url).searchParams
   const date = params.get('date')
   const to = params.get('to')
-  if (!date || !to) return null
-  return { date, from: params.get('from') ?? '', to }
+  const key = params.get('key')
+  if (!date || !to || !key) return null
+  return { request: { date, from: params.get('from') ?? '', to }, key }
 }
 
 /**
  * Calls back when the app was opened, or brought back, by the notification's
- * button. Returns the way to stop listening.
+ * button. Any app on the phone can open this one on such a link: only the key
+ * Android gave its notification, good once, gets through. Returns the way to
+ * stop listening.
  */
 export function onAcceptRequest(callback: (request: AcceptRequest) => void): () => void {
   if (!Capacitor.isNativePlatform()) return () => undefined
-  const take = (url: string | undefined) => {
-    const request = url ? parseAcceptUrl(url) : null
-    if (request) callback(request)
+  const take = async (url: string | undefined) => {
+    const link = url ? parseAcceptUrl(url) : null
+    if (!link) return
+    const { valid } = await OfficeWatch.takeAcceptKey({ key: link.key })
+    if (valid) callback(link.request)
   }
-  void App.getLaunchUrl().then((launch) => take(launch?.url))
-  const handle = App.addListener('appUrlOpen', ({ url }) => take(url))
+  void App.getLaunchUrl()
+    .then((launch) => take(launch?.url))
+    .catch(() => undefined)
+  const handle = App.addListener('appUrlOpen', ({ url }) => {
+    void take(url).catch(() => undefined)
+  })
   return () => void handle.then((listener) => listener.remove())
 }

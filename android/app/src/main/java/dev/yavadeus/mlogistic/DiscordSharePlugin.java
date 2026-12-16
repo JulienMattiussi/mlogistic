@@ -35,7 +35,7 @@ public class DiscordSharePlugin extends Plugin {
             } else {
                 File dir = new File(getContext().getCacheDir(), "share");
                 if (!dir.exists() && !dir.mkdirs()) throw new Exception("Cache inaccessible.");
-                File file = new File(dir, call.getString("fileName", "image.png"));
+                File file = new File(dir, new File(call.getString("fileName", "image.png")).getName());
                 try (FileOutputStream out = new FileOutputStream(file)) {
                     out.write(Base64.decode(image, Base64.DEFAULT));
                 }

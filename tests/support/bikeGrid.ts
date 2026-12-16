@@ -1,6 +1,21 @@
 /** A Calculs tab of the bike workbook as the Sheets API returns it (raw values, A1:S44). */
 const SHEETS_EPOCH = Date.UTC(1899, 11, 30)
 
+/** The same tab once its formulas are lost: US dates read as French ones, totals frozen. */
+export function frozenBikeGrid(year: number, month: number, ridden: number[], total: number) {
+  const grid = bikeGrid(year, month, ridden)
+  for (let day = 1; day <= 31; day++) {
+    const row = grid[12 + day]!
+    row[16] =
+      day <= 12
+        ? Math.round((Date.UTC(year, day - 1, month) - SHEETS_EPOCH) / 86_400_000)
+        : `${month}/${day}/${String(year).slice(2)}`
+    row[17] = `jour ${day}`
+  }
+  grid[3]![18] = total
+  return grid
+}
+
 export function bikeGrid(year: number, month: number, ridden: number[]): unknown[][] {
   const grid: unknown[][] = Array.from({ length: 44 }, () => [])
   const first = Math.round((Date.UTC(year, month - 1, 1) - SHEETS_EPOCH) / 86_400_000)

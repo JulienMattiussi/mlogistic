@@ -1,7 +1,7 @@
 import { DEFAULT_RECAP_MESSAGE } from '@/features/settings'
 import { monthName } from '@/lib/calendar'
-import { isoFromSerial, type IsoDate } from '@/lib/dates'
-import type { Totals } from './calculs'
+import type { IsoDate } from '@/lib/dates'
+import { monthDays, type Totals } from './calculs'
 import { formatClaim, formatDays } from './format'
 
 /** A closed month as its Historique holds it: what the Discord recap shows. */
@@ -17,7 +17,6 @@ export interface Recap {
 const TOTAL_ROWS = { days: 0, km: 2, euros: 4 } // D1, D3, D5
 const TOTAL_COL = 3 // D
 const FIRST_DAY = 10 // row 11, Calculs' row 14
-const DATE_COL = 1 // B
 const RIDE_COL = 3 // D
 
 const numberAt = (block: unknown[][], row: number) => {
@@ -27,15 +26,11 @@ const numberAt = (block: unknown[][], row: number) => {
 
 /** block: the Historique read from A1 (to D41), raw values. Old months mark rides with 1. */
 export function recapOf(block: unknown[][], year: number, month: number): Recap {
-  const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`
-  const days = block.slice(FIRST_DAY).flatMap((row) => {
-    const serial = row?.[DATE_COL]
-    if (typeof serial !== 'number') return []
-    const date = isoFromSerial(serial)
-    if (!date.startsWith(prefix)) return []
-    const mark = row[RIDE_COL]
-    return [{ date, ridden: mark !== undefined && mark !== null && String(mark).trim() !== '' }]
-  })
+  // By row, as in Calculs: the dates may be wrong in a sheet without formulas.
+  const days = monthDays(year, month).map(({ date }, i) => ({
+    date,
+    ridden: String(block[FIRST_DAY + i]?.[RIDE_COL] ?? '').trim() !== '',
+  }))
   return {
     year,
     month,

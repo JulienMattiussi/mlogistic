@@ -6,11 +6,13 @@ import { a1, readRange } from '@/lib/google/values'
 import { removeTabImages } from '@/lib/tabImages'
 import { normalizeText } from '@/lib/text'
 import {
+  computedRequests,
   monthDays,
   nextMonth,
   readBikeMonth,
   rideRequest,
   switchRequest,
+  totalsFor,
   type BikeMonth,
 } from './calculs'
 import {
@@ -41,6 +43,8 @@ export type LoadedBikeMonth = BikeMonth & {
   archived: Month | null
 }
 
+const CALCULS_RANGE = 'A1:S44'
+
 async function calculsTab(token: string, spreadsheetId: string) {
   const tabs = await listTabs(token, spreadsheetId)
   const tab = tabs.find(({ title }) => normalizeText(title) === 'calculs')
@@ -55,7 +59,7 @@ export async function loadBikeMonth(
   spreadsheetId: string,
 ): Promise<LoadedBikeMonth> {
   const { tabs, tab } = await calculsTab(token, spreadsheetId)
-  const grid = await readRange(token, spreadsheetId, a1(tab.title, 'A1:S44'))
+  const grid = await readRange(token, spreadsheetId, a1(tab.title, CALCULS_RANGE))
   const calculs = readBikeMonth(grid)
   return {
     ...calculs,
@@ -98,6 +102,13 @@ async function archive(
   }
 }
 
+/** For each month and number of rides: the requests for a sheet without its formulas (none otherwise). */
+async function computed(token: string, spreadsheetId: string, calculs: LoadedBikeMonth) {
+  const formulas = await readRange(token, spreadsheetId, a1(calculs.tab, CALCULS_RANGE), 'FORMULA')
+  return (of: Month, rides: number) =>
+    computedRequests(calculs.sheetId, formulas, of, totalsFor(rides, calculs))
+}
+
 /**
  * Writes the rides of the month to fill. When Calculs is still on an earlier
  * month, that month is first archived (if not yet) and Calculs switched over:
@@ -111,11 +122,15 @@ export async function saveMonth(
 ): Promise<string | null> {
   const { target } = calculs
   const rides = rideRequest(calculs.sheetId, { days: monthDays(target.year, target.month) }, ridden)
+  const computedFor = await computed(token, spreadsheetId, calculs)
   if (same(calculs, target)) {
-    await batchUpdate(token, spreadsheetId, [rides])
+    await batchUpdate(token, spreadsheetId, [rides, ...computedFor(target, ridden.size)])
     return null
   }
   const { tabs } = await calculsTab(token, spreadsheetId)
+  // The archive copies what Calculs shows: right first, when no formula sees to it.
+  const settled = computedFor(calculs, calculs.days.filter((day) => day.ridden).length)
+  if (settled.length > 0) await batchUpdate(token, spreadsheetId, settled)
   const lagging = findHistory(tabs, calculs.year, calculs.month)
     ? null
     : await archive(token, spreadsheetId, tabs, calculs, calculs)
@@ -123,6 +138,7 @@ export async function saveMonth(
     ...(lagging?.requests ?? []),
     ...switchRequest(calculs.sheetId, target.year, target.month),
     rides,
+    ...computedFor(target, ridden.size),
   ])
   if (lagging) await removeTabImages(token, spreadsheetId, lagging.title)
   return lagging?.title ?? null
@@ -144,10 +160,12 @@ export async function closeMonth(
   const { tabs } = await calculsTab(token, spreadsheetId)
   const kept = await archive(token, spreadsheetId, tabs, calculs, calculs.target)
   const next = nextMonth(calculs.target)
+  const computedFor = await computed(token, spreadsheetId, calculs)
   await batchUpdate(token, spreadsheetId, [
     ...kept.requests,
     ...switchRequest(calculs.sheetId, next.year, next.month),
     rideRequest(calculs.sheetId, { days: monthDays(next.year, next.month) }, new Set()),
+    ...computedFor(next, 0),
   ])
   if (kept.created) await removeTabImages(token, spreadsheetId, kept.title)
   return { title: kept.title, created: kept.created }

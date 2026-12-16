@@ -135,6 +135,7 @@ public class OfficeWorker extends Worker {
      * at once, if today is still `from` (mlogistic://office/accept, read by
      * lib/officeWatch.ts): the proposal travels with the button, since by the
      * time it is tapped the app's own suggestion may differ (the morning over).
+     * Its one-time key tells it from a link made by another app.
      */
     private static boolean notify(Context context, String title, String text, String action, String from, String to) {
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);
@@ -158,6 +159,7 @@ public class OfficeWorker extends Worker {
                     .appendQueryParameter("date", OfficePrefs.today())
                     .appendQueryParameter("from", from)
                     .appendQueryParameter("to", to)
+                    .appendQueryParameter("key", new OfficePrefs(context).newAcceptKey())
                     .build())
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
             PendingIntent acceptTap = PendingIntent.getActivity(context, 1, accept, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);

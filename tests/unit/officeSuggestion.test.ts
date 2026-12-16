@@ -86,11 +86,14 @@ describe('acceptedValue', () => {
 })
 
 it('reads the notification button’s link', () => {
-  expect(parseAcceptUrl('mlogistic://office/accept?date=2026-12-02&from=T%2FP&to=P')).toEqual({
-    date: '2026-12-02',
-    from: 'T/P',
-    to: 'P',
-  })
+  expect(parseAcceptUrl('mlogistic://office/accept?date=2026-12-02&from=T%2FP&to=P&key=k')).toEqual(
+    {
+      request: { date: '2026-12-02', from: 'T/P', to: 'P' },
+      key: 'k',
+    },
+  )
+  // Without the notification's key: another app's link.
+  expect(parseAcceptUrl('mlogistic://office/accept?date=2026-12-02&from=&to=P')).toBeNull()
   expect(parseAcceptUrl('mlogistic://office/accept')).toBeNull()
   expect(parseAcceptUrl('mlogistic://other?to=P&date=x')).toBeNull()
 })

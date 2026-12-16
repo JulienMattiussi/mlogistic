@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { bikeGrid } from '../support/bikeGrid'
+import { bikeGrid, frozenBikeGrid } from '../support/bikeGrid'
 import { BIKE_ID, openSignedIn, PRESENCE_ID } from './support/fakeGoogle'
 
 test('home: the month’s rides as the bike workbook counts them', async ({ page }) => {
@@ -135,4 +135,31 @@ test('bike: closing the month before its end archives it and moves on', async ({
   expect(workbook.Calculs![11]![16]).toBe(12)
   expect(workbook.Calculs!.slice(13, 44).every((row) => (row[18] ?? '') === '')).toBe(true)
   await expect(page.getByText('Le Sheet vélo est à jour.')).toBeVisible()
+})
+
+test('bike: a workbook without its formulas is read, written and closed all the same', async ({
+  page,
+}) => {
+  const fake = await openSignedIn(page, {
+    path: '/velo',
+    bikeWithoutFormulas: true,
+    workbooks: { [BIKE_ID]: { Calculs: frozenBikeGrid(2026, 11, [2], 7) } },
+  })
+  await expect(page.getByRole('button', { name: 'lundi 2 : à vélo' })).toBeVisible()
+  await expect(page.getByText('compte 7 jours pour 1 cochés')).toBeVisible()
+  await page.getByRole('button', { name: 'mardi 3 : pas à vélo' }).tap()
+  await page.getByRole('button', { name: 'Mettre à jour le Sheet vélo' }).tap()
+  await expect(page.getByText('Le Sheet vélo est à jour.')).toBeVisible()
+  expect(fake.workbooks[BIKE_ID]!.Calculs![3]![18]).toBe(2)
+
+  page.once('dialog', (dialog) => void dialog.accept())
+  await page.getByRole('button', { name: 'Clôturer novembre' }).tap()
+  await expect(page.getByText('Décembre 2026', { exact: true })).toBeVisible()
+  const { Calculs, 'Historique 11-2026': closed } = fake.workbooks[BIKE_ID]!
+  expect(closed![0]![3]).toBe(2)
+  expect([Calculs![3]![18], Calculs![11]![17], Calculs![13]![17]]).toEqual([
+    0,
+    'décembre',
+    'mardi 1',
+  ])
 })

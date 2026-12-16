@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { useAuth } from '@/features/auth'
 import { UrlField } from '@/components/ui/UrlField'
-import { getFile } from '@/lib/google/drive'
 import { spreadsheetIdOf } from '@/lib/google/spreadsheetId'
+import { readTitle } from '@/lib/google/tabs'
 import { useAsync } from '@/lib/useAsync'
 
 /** Titles already read, kept while the app runs: back on the settings, no wait. */
@@ -17,13 +17,13 @@ interface Props {
   action?: ReactNode
 }
 
-/** A Google Sheet's URL, its title read from Drive underneath: to check it is the right one. */
+/** A Google Sheet's URL, its title underneath: to check it is the right one. */
 export function SheetUrlField({ label, value, onChange, error, action }: Props) {
   const { getToken } = useAuth()
   const id = spreadsheetIdOf(value)
   const { state } = useAsync(
     `sheet-title|${id ?? ''}`,
-    async () => (id ? (await getFile(await getToken(), id)).name : ''),
+    async () => (id ? readTitle(await getToken(), id) : ''),
     titles,
   )
   const hint =
