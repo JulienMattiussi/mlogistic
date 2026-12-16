@@ -5,12 +5,12 @@ import { LinkButton } from '@/components/ui/LinkButton'
 import { LoadMessage } from '@/components/ui/LoadMessage'
 import { monthName } from '@/lib/calendar'
 import { formatDay, localIsoDate } from '@/lib/dates'
-import { tellWatchToday } from '@/lib/officeWatch'
+import { tellWatchDays } from '@/lib/officeWatch'
 import { paths } from '@/paths'
 import { DayPicker } from './DayPicker'
 import { formatTally, monthTally } from './monthTally'
 import { OfficeBanner } from './OfficeBanner'
-import { acceptedValue, officeSuggestion, todayForWatch } from './officeSuggestion'
+import { acceptedValue, dayForWatch, officeSuggestion } from './officeSuggestion'
 import { SaveError } from './SaveError'
 import { usePresenceMonth } from './usePresenceMonth'
 
@@ -36,10 +36,17 @@ export function TodayCard() {
     if (value) void saveDay(day.date, value)
   }, [accepted, acceptDone, day, saveDay])
 
-  // The background check suggests from today's presence: it learns it here.
-  const watched = day ? JSON.stringify(todayForWatch(day.value)) : null
+  // The background check suggests from the presence: it learns the month here.
+  const watched =
+    state.status === 'ready'
+      ? JSON.stringify(
+          state.data.days
+            .filter((d) => d.workday)
+            .map((d) => ({ date: d.date, ...dayForWatch(d.value) })),
+        )
+      : null
   useEffect(() => {
-    if (watched) void tellWatchToday(JSON.parse(watched)).catch(() => undefined)
+    if (watched) void tellWatchDays(JSON.parse(watched)).catch(() => undefined)
   }, [watched])
 
   return (

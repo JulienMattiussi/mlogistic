@@ -28,7 +28,8 @@ import java.util.Locale;
  * afternoon. Then, from today's presence as the app last told it (same rules
  * as features/presence/officeSuggestion.ts): seen in a half not set to
  * Présentiel, a notification; from 18, an afternoon set to Présentiel but
- * never seen there, another. Each at most once a day. Nothing is written to
+ * never seen there, or an empty day never seen there, another (Télétravail).
+ * Each at most once a day. Nothing is written to
  * the sheet from here: tapping opens the app, where the user confirms.
  */
 public class OfficeWorker extends Worker {
@@ -79,12 +80,17 @@ public class OfficeWorker extends Worker {
             String action = code == null ? (afternoon ? null : "Saisir Présentiel") : "Passer en Présentiel";
             String to = afternoon ? cell(morningCode, "P") : cell("P", code == null ? "P" : afternoonCode);
             if (notify(context, title, text, action, cell(morningCode, afternoonCode), to)) prefs.markToday(notified);
-        } else if (hour >= END_OF_DAY_HOUR && "P".equals(afternoonCode) && !prefs.seenThisAfternoon()
-                && !prefs.isToday(OfficePrefs.NOTIFIED_EVENING)) {
+        } else if (hour >= END_OF_DAY_HOUR && !prefs.isToday(OfficePrefs.NOTIFIED_EVENING)) {
             String from = cell(morningCode, afternoonCode);
-            if (notify(context, "Pas vu au bureau cet après-midi", "Télétravail cet après-midi ? Touche pour corriger ta présence.", "Télétravail l'après-midi", from, cell(morningCode, "T"))) {
-                prefs.markToday(OfficePrefs.NOTIFIED_EVENING);
+            boolean notifiedNow = false;
+            if ("P".equals(afternoonCode) && !prefs.seenThisAfternoon()) {
+                notifiedNow = notify(context, "Pas vu au bureau cet après-midi", "Télétravail cet après-midi ? Touche pour corriger ta présence.", "Télétravail l'après-midi", from, cell(morningCode, "T"));
+            } else if (prefs.knowsToday() && morningCode == null && afternoonCode == null
+                    && !prefs.seenThisMorning() && !prefs.seenThisAfternoon()) {
+                // Only a day the app read as empty: one it never told may well be filled in.
+                notifiedNow = notify(context, "Pas vu au bureau aujourd'hui", "Télétravail aujourd'hui ? Touche pour saisir ta présence.", "Saisir Télétravail", from, "T");
             }
+            if (notifiedNow) prefs.markToday(OfficePrefs.NOTIFIED_EVENING);
         }
         return Result.success();
     }

@@ -55,11 +55,15 @@ public class OfficeWatchPlugin extends Plugin {
         call.resolve(result);
     }
 
-    /** Today's presence from the app; the notification shown, if any, is settled by opening it. */
+    /** The month's presence from the app; the notification shown, if any, is settled by opening it. */
     @PluginMethod
-    public void setToday(PluginCall call) {
-        new OfficePrefs(getContext()).setToday(call.getString("morning"), call.getString("afternoon"));
-        NotificationManagerCompat.from(getContext()).cancel(OfficeWorker.TAG, OfficeWorker.NOTIFICATION_ID);
-        call.resolve();
+    public void setDays(PluginCall call) {
+        try {
+            new OfficePrefs(getContext()).setDays(call.getArray("days", new JSArray()));
+            NotificationManagerCompat.from(getContext()).cancel(OfficeWorker.TAG, OfficeWorker.NOTIFICATION_ID);
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Présence impossible à transmettre : " + error.getMessage());
+        }
     }
 }

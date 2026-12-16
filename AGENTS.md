@@ -314,25 +314,32 @@ ou bouton retour d'Android) avec des changements demande confirmation
     (« Présentiel cet après-midi ») ; à partir de 18 h, un après-midi en
     Présentiel jamais vu au bureau devient Télétravail, seulement si la
     vérification en arrière-plan tourne (sinon ne pas être vu ne prouve
-    rien). Bouton « Ignorer », retenu pour la journée sur le téléphone
+    rien) ; une journée vide jamais vue au bureau, à partir de 18 h et aux
+    mêmes conditions, devient Télétravail (« Télétravail aujourd'hui »). Bouton « Ignorer », retenu pour la journée sur le téléphone
     (`ignoredSuggestions.ts`) ; une valeur tapée à la main n'est pas touchée.
 - La notification a un bouton quand la réponse tient en un tap (« Saisir
-  Présentiel », « Passer en Présentiel », « Télétravail l'après-midi » ; pas
+  Présentiel », « Passer en Présentiel », « Télétravail l'après-midi »,
+  « Saisir Télétravail » ; pas
   pour un après-midi vide, le matin restant à choisir) : il ouvre l'app sur
   `mlogistic://office/accept?date=&from=&to=` (`onAcceptRequest`,
   `acceptRequest.ts`), qui va à l'accueil et écrit aussitôt ce que la
   notification proposait (`to`), si le jour est encore tel qu'elle l'a vu
   (`from`, `acceptedValue`) : entre la notification et le tap, la proposition
   de l'app a pu changer (une notification du matin touchée après 13 h).
-- Le jour lu est confié à Android (`tellWatchToday`, demi-journée par
-  demi-journée, `?` pour l'illisible), qui retire alors sa notification.
+- Le mois lu est confié à Android (`tellWatchDays`, jour par jour et
+  demi-journée par demi-journée, `?` pour l'illisible ; `OfficePrefs` garde
+  les jours à venir), qui retire alors sa notification : un mois saisi
+  d'avance vaut même un jour où l'app n'est pas ouverte (sans ça, pas de
+  « Pas vu au bureau » le soir, Android ignorant le `P` du jour).
 - En arrière-plan (Android seulement, `android/.../office/`) : un travail
   WorkManager périodique (15 min, le minimum d'Android ; avec réseau), les
   jours de semaine de 8 h à 18 h 59, note où le téléphone est vu et applique
-  les mêmes règles au dernier jour reçu de l'app : arrivée dans une moitié
+  les mêmes règles au jour tel que l'app l'a lu en dernier : arrivée dans une moitié
   pas en Présentiel (« Au bureau aujourd'hui / ce matin / cet après-midi
   ? »), puis à 18 h l'après-midi jamais vu (« Pas vu au bureau cet
-  après-midi »), chaque notification au plus une fois par jour ; la toucher
+  après-midi ») ou la journée vide jamais vue (« Pas vu au bureau
+  aujourd'hui », bouton « Saisir Télétravail » ; seulement un jour que l'app a
+  lu vide, pas un jour qu'elle n'a jamais transmis), chaque notification au plus une fois par jour ; la toucher
   ouvre l'app. Rien n'est écrit dans le Sheet depuis l'arrière-plan. Les IP,
   le jour et ce qui a été vu ou notifié sont dans les SharedPreferences
   (`OfficePrefs`), les IP recopiées par `useOfficeWatchSync` à chaque

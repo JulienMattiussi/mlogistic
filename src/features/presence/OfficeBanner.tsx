@@ -30,7 +30,9 @@ export function OfficeBanner({ suggestion, onAccept, disabled }: Props) {
   }
   const accept =
     suggestion.kind === 'day'
-      ? { text: 'Ton téléphone est sur le réseau du bureau.', action: 'Je suis au bureau' }
+      ? suggestion.code === 'P'
+        ? { text: 'Ton téléphone est sur le réseau du bureau.', action: 'Je suis au bureau' }
+        : { text: 'Pas vu au bureau aujourd’hui.', action: 'Télétravail aujourd’hui' }
       : suggestion.to === 'P'
         ? {
             text: `Ton téléphone était au bureau ${HALF[suggestion.half]}.`,
@@ -49,13 +51,18 @@ export function OfficeBanner({ suggestion, onAccept, disabled }: Props) {
           variant="primary"
           disabled={disabled}
           onClick={() =>
-            onAccept(suggestion.kind === 'day' ? { kind: 'full', code: 'P' } : suggestion.value)
+            onAccept(
+              suggestion.kind === 'day'
+                ? { kind: 'full', code: suggestion.code }
+                : suggestion.value,
+            )
           }
         >
           <BuildingIcon />
           {accept.action}
         </Button>
-        {suggestion.kind === 'change' && (
+        {/* Only a guess from not being seen, or a change of what was set: may be turned down. */}
+        {(suggestion.kind === 'change' || suggestion.code === 'T') && (
           <Button size="sm" disabled={disabled} onClick={() => ignore(suggestion)}>
             Ignorer
           </Button>

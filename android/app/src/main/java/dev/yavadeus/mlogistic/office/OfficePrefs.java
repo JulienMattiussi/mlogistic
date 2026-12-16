@@ -5,14 +5,18 @@ import android.content.SharedPreferences;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.Iterator;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 import java.util.Locale;
 import java.util.Set;
 
 /**
  * What the background check needs, kept by Android: the office IPs (handed
  * over by the app, whose own storage the job cannot read) and what happened
- * today (office seen in the morning, in the afternoon; today's presence as
- * the app last read it; what was already notified).
+ * today (office seen in the morning, in the afternoon; what was already
+ * notified), and the month's presence as the app last read it.
  */
 final class OfficePrefs {
 
@@ -20,9 +24,8 @@ final class OfficePrefs {
     private static final String IPS = "ips";
     private static final String SEEN_MORNING = "seenMorning";
     private static final String SEEN_AFTERNOON = "seenAfternoon";
-    private static final String TODAY = "today";
-    private static final String MORNING_CODE = "morningCode";
-    private static final String AFTERNOON_CODE = "afternoonCode";
+    /** {"2026-12-10": ["P", "T"], ...}: the presence by day, as the app last read it. */
+    private static final String DAYS = "days";
     static final String NOTIFIED_MORNING = "notifiedMorning";
     static final String NOTIFIED_AFTERNOON = "notifiedAfternoon";
     static final String NOTIFIED_EVENING = "notifiedEvening";
@@ -65,13 +68,40 @@ final class OfficePrefs {
         markToday(afternoon ? SEEN_AFTERNOON : SEEN_MORNING);
     }
 
-    /** Today's presence for a half (P, T...; "?" unreadable), null when unset or not told today. */
-    String code(boolean afternoon) {
-        if (!isToday(TODAY)) return null;
-        return prefs.getString(afternoon ? AFTERNOON_CODE : MORNING_CODE, null);
+    private JSONObject days() {
+        try {
+            return new JSONObject(prefs.getString(DAYS, "{}"));
+        } catch (JSONException broken) {
+            return new JSONObject();
+        }
     }
 
-    void setToday(String morning, String afternoon) {
-        prefs.edit().putString(TODAY, today()).putString(MORNING_CODE, morning).putString(AFTERNOON_CODE, afternoon).apply();
+    /** Whether the app told today's presence (an unset day included). */
+    boolean knowsToday() {
+        return days().has(today());
+    }
+
+    /** Today's presence for a half (P, T...; "?" unreadable), null when unset or never told. */
+    String code(boolean afternoon) {
+        JSONArray halves = days().optJSONArray(today());
+        if (halves == null || halves.isNull(afternoon ? 1 : 0)) return null;
+        return halves.optString(afternoon ? 1 : 0, null);
+    }
+
+    /** The days the app read ({date, morning, afternoon}), over those it told before; past days dropped. */
+    void setDays(JSONArray told) throws JSONException {
+        JSONObject days = days();
+        for (int i = 0; i < told.length(); i++) {
+            JSONObject day = told.getJSONObject(i);
+            JSONArray halves = new JSONArray();
+            halves.put(day.isNull("morning") ? JSONObject.NULL : day.getString("morning"));
+            halves.put(day.isNull("afternoon") ? JSONObject.NULL : day.getString("afternoon"));
+            days.put(day.getString("date"), halves);
+        }
+        String today = today();
+        for (Iterator<String> dates = days.keys(); dates.hasNext(); ) {
+            if (dates.next().compareTo(today) < 0) dates.remove();
+        }
+        prefs.edit().putString(DAYS, days.toString()).apply();
     }
 }

@@ -1,10 +1,17 @@
 import { App } from '@capacitor/app'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
+/** A day's presence, half by half (codes; `?` for what cannot be read; null: unset). */
+export interface WatchDay {
+  date: string
+  morning: string | null
+  afternoon: string | null
+}
+
 interface OfficeWatchPlugin {
   configure(options: { officeIps: string[]; enabled: boolean }): Promise<void>
   seenToday(): Promise<{ morning: boolean; afternoon: boolean }>
-  setToday(options: { morning: string | null; afternoon: string | null }): Promise<void>
+  setDays(options: { days: WatchDay[] }): Promise<void>
 }
 
 /** Native side: android/app/src/main/java/.../office/ (a WorkManager job and its notification). */
@@ -28,15 +35,13 @@ export async function officeSeenToday(): Promise<{ morning: boolean; afternoon: 
 }
 
 /**
- * Today's presence, half by half (codes; `?` for what it cannot read): the
- * background check suggests from it, and withdraws a notification it settles.
+ * The month's presence as read: the background check suggests from the day's,
+ * even on a day the app is not opened (a month filled in advance), and
+ * withdraws a notification it settles.
  */
-export async function tellWatchToday(today: {
-  morning: string | null
-  afternoon: string | null
-}): Promise<void> {
+export async function tellWatchDays(days: WatchDay[]): Promise<void> {
   if (!Capacitor.isNativePlatform()) return
-  await OfficeWatch.setToday(today)
+  await OfficeWatch.setDays({ days })
 }
 
 /** Opened from the notification's button (OfficeWorker.java). */

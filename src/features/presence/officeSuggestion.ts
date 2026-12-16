@@ -8,8 +8,8 @@ type Half = 'morning' | 'afternoon'
 
 /** What today's presence could become, given where the phone has been. */
 export type OfficeSuggestion =
-  /** Nothing set yet: Présentiel all day. */
-  | { kind: 'day' }
+  /** Nothing set yet: Présentiel all day (seen there), or Télétravail (never seen, day over). */
+  | { kind: 'day'; code: 'P' | 'T' }
   /** Nothing set yet: Présentiel for this half, the other to pick. */
   | { kind: 'half'; half: Half }
   /** Set already: this half changed (the office seen, or not seen). */
@@ -25,7 +25,8 @@ function halvesOf(value: DayValue): [Code, Code] | null {
 /**
  * Not set yet: seen in the morning only, a whole day while the morning lasts,
  * the morning alone after; seen in the afternoon only, the afternoon; both,
- * the whole day. Set already: a half seen at the office but not Présentiel
+ * the whole day; never seen by a running background check, Télétravail at
+ * the end of the day. Set already: a half seen at the office but not Présentiel
  * becomes Présentiel; at the end of the day, an afternoon set to Présentiel
  * but never seen there (by a running background check) becomes Télétravail.
  */
@@ -36,11 +37,11 @@ export function officeSuggestion(
 ): OfficeSuggestion {
   const { seen, watching } = sightings
   if (value.kind === 'empty') {
-    if (seen.morning && seen.afternoon) return { kind: 'day' }
+    if (seen.morning && seen.afternoon) return { kind: 'day', code: 'P' }
     if (seen.afternoon) return { kind: 'half', half: 'afternoon' }
     if (seen.morning)
-      return hour < AFTERNOON_HOUR ? { kind: 'day' } : { kind: 'half', half: 'morning' }
-    return null
+      return hour < AFTERNOON_HOUR ? { kind: 'day', code: 'P' } : { kind: 'half', half: 'morning' }
+    return watching && hour >= END_OF_DAY_HOUR ? { kind: 'day', code: 'T' } : null
   }
   const halves = halvesOf(value)
   if (!halves) return null
@@ -59,8 +60,8 @@ export function officeSuggestion(
   return null
 }
 
-/** What Android's background check is told of today (`?`: something it cannot read). */
-export function todayForWatch(value: DayValue): {
+/** What Android's background check is told of a day (`?`: something it cannot read). */
+export function dayForWatch(value: DayValue): {
   morning: string | null
   afternoon: string | null
 } {
@@ -81,7 +82,7 @@ export function acceptedValue(
 ): DayValue | null {
   if (request.date !== date) return null
   const same = (a: DayValue, b: DayValue) =>
-    JSON.stringify(todayForWatch(a)) === JSON.stringify(todayForWatch(b))
+    JSON.stringify(dayForWatch(a)) === JSON.stringify(dayForWatch(b))
   if (!same(parseDayValue(request.from), value)) return null
   const to = parseDayValue(request.to)
   return to.kind === 'full' || to.kind === 'half' ? to : null

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseAcceptUrl } from '@/lib/officeWatch'
-import {
-  acceptedValue,
-  officeSuggestion,
-  todayForWatch,
-} from '@/features/presence/officeSuggestion'
+import { acceptedValue, officeSuggestion, dayForWatch } from '@/features/presence/officeSuggestion'
 
 const sightings = (morning: boolean, afternoon: boolean, watching = true) => ({
   seen: { morning, afternoon },
@@ -16,7 +12,10 @@ const full = (code: 'P' | 'T') => ({ kind: 'full', code }) as const
 describe('officeSuggestion, nothing set yet', () => {
   it('suggests the whole day, or the half seen', () => {
     expect(officeSuggestion(empty, sightings(false, false), 10)).toBeNull()
-    expect(officeSuggestion(empty, sightings(true, false), 10)).toEqual({ kind: 'day' })
+    // Never seen all day: Télétravail, once the day is over and only if the background check ran.
+    expect(officeSuggestion(empty, sightings(false, false), 18)).toEqual({ kind: 'day', code: 'T' })
+    expect(officeSuggestion(empty, sightings(false, false, false), 18)).toBeNull()
+    expect(officeSuggestion(empty, sightings(true, false), 10)).toEqual({ kind: 'day', code: 'P' })
     expect(officeSuggestion(empty, sightings(true, false), 15)).toEqual({
       kind: 'half',
       half: 'morning',
@@ -25,7 +24,7 @@ describe('officeSuggestion, nothing set yet', () => {
       kind: 'half',
       half: 'afternoon',
     })
-    expect(officeSuggestion(empty, sightings(true, true), 17)).toEqual({ kind: 'day' })
+    expect(officeSuggestion(empty, sightings(true, true), 17)).toEqual({ kind: 'day', code: 'P' })
   })
 })
 
@@ -61,10 +60,10 @@ describe('officeSuggestion, set already', () => {
   })
 })
 
-it('tells the background check today’s halves', () => {
-  expect(todayForWatch(empty)).toEqual({ morning: null, afternoon: null })
-  expect(todayForWatch(full('P'))).toEqual({ morning: 'P', afternoon: 'P' })
-  expect(todayForWatch({ kind: 'other', raw: 'RTT' })).toEqual({ morning: '?', afternoon: '?' })
+it('tells the background check a day’s halves', () => {
+  expect(dayForWatch(empty)).toEqual({ morning: null, afternoon: null })
+  expect(dayForWatch(full('P'))).toEqual({ morning: 'P', afternoon: 'P' })
+  expect(dayForWatch({ kind: 'other', raw: 'RTT' })).toEqual({ morning: '?', afternoon: '?' })
 })
 
 describe('acceptedValue', () => {
