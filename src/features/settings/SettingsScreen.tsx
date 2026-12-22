@@ -38,6 +38,8 @@ interface Props {
   user: GoogleUser
   /** The bike recap's message as it will read (from the bike feature, which depends on this one). */
   renderRecapPreview: (message: string, name: string) => ReactNode
+  /** The usual week's input (from the presence feature, which depends on this one). */
+  renderRhythmField: (value: string[], onChange: (value: string[]) => void) => ReactNode
 }
 
 /** What the form starts from: this year's presence sheet to fill when there is none. */
@@ -47,7 +49,7 @@ function draftOf(saved: Settings): Settings {
     : { ...saved, presenceSheets: [{ year: new Date().getFullYear(), url: '' }] }
 }
 
-export function SettingsScreen({ user, renderRecapPreview }: Props) {
+export function SettingsScreen({ user, renderRecapPreview, renderRhythmField }: Props) {
   const saved = useSettings()
   const { signOut } = useAuth()
   const [draft, setDraft] = useState<Settings>(() => draftOf(saved))
@@ -89,6 +91,9 @@ export function SettingsScreen({ user, renderRecapPreview }: Props) {
               onChange={set('presenceName')}
               hint="Tel qu’écrit en colonne A. Vide : ton nom Google."
             />
+            {renderRhythmField(draft.weekRhythm, (weekRhythm) =>
+              setDraft({ ...draft, weekRhythm }),
+            )}
           </SettingsSection>
           <SettingsSection title="Vélo" icon={<BikeIcon className="size-5" />}>
             <SheetUrlField

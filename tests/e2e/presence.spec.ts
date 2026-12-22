@@ -197,3 +197,30 @@ test('home: elsewhere, nothing is suggested', async ({ page }) => {
   await expect(today.getByRole('button', { name: 'Présentiel' })).toBeVisible()
   await expect(today.getByText('Ton téléphone est sur le réseau du bureau.')).toBeHidden()
 })
+
+test('usual week: set in the settings, applied to this week from the home screen', async ({
+  page,
+}) => {
+  const fake = await openSignedIn(page, '/settings')
+  await page.getByRole('button', { name: 'Jeudi : Non renseigné' }).tap()
+  await page.getByRole('button', { name: 'Télétravail' }).tap()
+  await expect(page.getByRole('button', { name: 'Jeudi : Télétravail' })).toBeVisible()
+  // A day picked: its row folds up.
+  await expect(page.getByRole('button', { name: 'Matin / après-midi' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Lundi : Non renseigné' }).tap()
+  await page.getByRole('button', { name: 'Matin / après-midi' }).tap()
+  await page.getByRole('button', { name: 'Matin : Présentiel' }).tap()
+  await page.getByRole('button', { name: 'Après-midi : Télétravail' }).tap()
+  await page.getByText('Ma semaine type').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: shot('week-rhythm-settings') })
+  await page.getByRole('button', { name: 'Enregistrer' }).tap()
+
+  // Only Thursday 5 is still empty this week.
+  const today = page.getByRole('region', { name: 'Aujourd’hui' })
+  await expect(today.getByText('jeu. 5')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Réglages' })).toBeHidden()
+  await page.screenshot({ path: shot('week-rhythm-home') })
+  await today.getByRole('button', { name: 'Appliquer ma semaine type' }).tap()
+  await expect.poll(() => fake.writes.get("'Novembre'!F5")).toBe('T')
+  await expect(today.getByRole('button', { name: 'Appliquer ma semaine type' })).toBeHidden()
+})

@@ -39,13 +39,17 @@ export function groupByWeek<T extends { date: IsoDate }>(items: T[]): T[][] {
   return weeks
 }
 
-function mondayOf(iso: IsoDate): IsoDate {
+/** 0 for Monday, 6 for Sunday. */
+export function weekdayOf(iso: IsoDate): number {
+  return (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7
+}
+
+export function mondayOf(iso: IsoDate): IsoDate {
   const date = new Date(`${iso}T00:00:00Z`)
-  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7))
+  date.setUTCDate(date.getUTCDate() - weekdayOf(iso))
   return date.toISOString().slice(0, 10)
 }
 
 export function isWeekend(iso: IsoDate): boolean {
-  const day = new Date(`${iso}T00:00:00Z`).getUTCDay()
-  return day === 0 || day === 6
+  return weekdayOf(iso) >= 5
 }

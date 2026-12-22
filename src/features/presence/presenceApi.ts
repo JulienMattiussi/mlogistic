@@ -6,6 +6,12 @@ import { normalizeText } from '@/lib/text'
 import { formatDayValue, type DayValue } from './codes'
 import { findMonthTab, readPresenceMonth, type PresenceDay, type PresenceMonth } from './month'
 
+/** A day and what to write in it. */
+export interface DayWrite {
+  day: PresenceDay
+  value: DayValue
+}
+
 /** A month as read, with the link to its tab in Google Sheets. */
 export type LoadedMonth = PresenceMonth & { url: string }
 
@@ -43,18 +49,19 @@ export async function savePresenceDays(
   token: string,
   spreadsheetId: string,
   month: PresenceMonth,
-  days: PresenceDay[],
-  value: DayValue,
+  writes: DayWrite[],
 ): Promise<void> {
   const [[name] = []] = await readRange(token, spreadsheetId, a1(month.tab, month.personCell))
   if (typeof name !== 'string' || normalizeText(name) !== normalizeText(month.person)) {
     throw new Error('Les lignes du Sheet ont bougé : recharge avant de saisir.')
   }
-  const text = formatDayValue(value)
-  if (days.length === 1) {
-    await writeCell(token, spreadsheetId, a1(month.tab, days[0]!.cell), text)
+  const cells = writes.map(({ day, value }) => ({
+    range: a1(month.tab, day.cell),
+    value: formatDayValue(value),
+  }))
+  if (cells.length === 1) {
+    await writeCell(token, spreadsheetId, cells[0]!.range, cells[0]!.value)
   } else {
-    const cells = days.map((day) => ({ range: a1(month.tab, day.cell), value: text }))
     await writeCells(token, spreadsheetId, cells)
   }
 }

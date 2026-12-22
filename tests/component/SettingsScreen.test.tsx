@@ -29,7 +29,11 @@ beforeEach(() => {
 function renderBoth() {
   render(
     <AuthProvider>
-      <SettingsScreen user={julien} renderRecapPreview={() => null} />
+      <SettingsScreen
+        user={julien}
+        renderRecapPreview={() => null}
+        renderRhythmField={() => null}
+      />
       <HomeScreen user={julien} />
     </AuthProvider>,
   )
@@ -57,6 +61,7 @@ it('saves the sheets and the name, then goes home, which stops asking for them',
     presenceSheets: [{ year: 2026, url: PRESENCE }],
     bikeSheetUrl: BIKE,
     presenceName: 'Julien M.',
+    weekRhythm: DEFAULT_SETTINGS.weekRhythm,
     officeIps: [],
     officeDetection: true,
     recapMessage: '',

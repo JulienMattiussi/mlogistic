@@ -76,7 +76,9 @@ src/
 │   ├── presenceApi.ts # Lecture d’un mois (avec le lien de son onglet), écriture d’un jour (nom revérifié avant)
 │   ├── usePresenceMonth.ts # Sur useAsync, cache des mois partagé entre écrans ; écriture optimiste
 │   ├── TodayCard.tsx (accueil), MonthScreen.tsx (/presence, semaines en blocs, fériés grisés), DayPicker.tsx
-│   ├── MonthDayRow.tsx (une ligne du mois), brush.ts et BrushPicker.tsx (code rapide)
+│   ├── DayPickerRow.tsx (un jour, sa pastille, son choix dépliable), MonthDayRow.tsx (une ligne du mois)
+│   ├── brush.ts et BrushPicker.tsx (code rapide)
+│   ├── rhythm.ts (semaine type vers jours à écrire, pur), RhythmField.tsx (réglage), RhythmBanner.tsx (accueil)
 │   ├── officeSuggestion.ts (pur), OfficeBanner.tsx, ignoredSuggestions.ts # Propositions du bureau
 │   └── admin/         # Administration du classeur : nextMonth.ts (plan et requêtes, pur), nextMonthApi.ts,
 │                      #   monthReminder.ts (rappel, pur), adminAlert.ts (pastille du logo), leavers.ts (départs, pur),
@@ -96,7 +98,9 @@ Sheets de présence (un par année, `presenceSheets` ; sous chaque lien, le titr
 du classeur (`readTitle`, API Sheets) pour vérifier que c'est le bon, `SheetUrlField` ; l'app prend celui de
 l'année affichée, `presenceSheetFor` ; l'ancienne URL unique devient celle de
 l'année en cours à la lecture), nom de l'utilisateur tel qu'écrit en colonne A
-(vide : son nom Google), Sheet vélo (URL), IP publiques du bureau (box
+(vide : son nom Google), semaine type (`weekRhythm`, du lundi au vendredi,
+chaque jour écrit comme dans le Sheet ; `RhythmField` de la présence passé par
+`App`, comme l'aperçu du récap), Sheet vélo (URL), IP publiques du bureau (box
 principale et de secours : l'IP actuelle, lue sur ipify via `lib/publicIp.ts`,
 s'ajoute d'un bouton, une autre se saisit), message du récap vélo (vide : message par
 défaut ; le résumé (« Trajets vélo d'octobre 2026 » en gras, « Julien Mattiussi (17 jours) »
@@ -143,7 +147,15 @@ ou bouton retour d'Android) avec des changements demande confirmation
   vide les jours saisis, après confirmation, en une requête. La pastille vide à côté
   du nom du mois écrit le code sur tous les jours ouvrés vides, après
   confirmation, en une requête (`savePresenceDays`, `writeCells` :
-  `values:batchUpdate`).
+  `values:batchUpdate` ; une valeur par jour).
+- Semaine type (réglage, rien tant qu'aucun jour n'y est rempli) : elle remplit
+  les jours ouvrés **vides à partir d'aujourd'hui** (`rhythmPlan`, pur), jamais
+  un jour déjà saisi ni un jour passé, jamais seule : sur l'accueil, un encart
+  liste les jours de la semaine qu'elle remplirait et « Appliquer ma semaine
+  type » les écrit ; dans la vue du mois, le même bouton sous la liste, après
+  confirmation, pour le reste du mois affiché. Une semaine à cheval sur deux
+  mois : l'accueil ne remplit que le mois en cours. La détection du bureau
+  corrige ensuite les exceptions (un `P` prérempli sans passage au bureau).
 - Couleurs des codes : celles de la mise en forme conditionnelle du Sheet
   (jetons `--code-*` de `theme.css`, `codeColors.ts`), mêmes dans les deux
   thèmes ; texte et bordure dans la couleur d'un code : `--code-*-ink`

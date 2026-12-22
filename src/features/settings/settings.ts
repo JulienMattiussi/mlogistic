@@ -20,6 +20,11 @@ export interface Settings {
   bikeSheetUrl: string
   /** The user's name as written in column A of the presence sheet; the Google name when empty. */
   presenceName: string
+  /**
+   * The usual week, Monday to Friday, each day as the sheet writes it (`P`,
+   * `P/T`), empty when it varies. Applied on demand to the days left empty.
+   */
+  weekRhythm: string[]
   /** Public IPs of the office boxes (the main one and the backup). */
   officeIps: string[]
   /** Android checks in the background whether the phone is on the office network. */
@@ -41,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   presenceSheets: [],
   bikeSheetUrl: '',
   presenceName: '',
+  weekRhythm: ['', '', '', '', ''],
   officeIps: [],
   officeDetection: true,
   recapMessage: '',
@@ -100,10 +106,17 @@ export function settingsFrom(raw: unknown, today: Date = new Date()): Settings {
   const officeIps = Array.isArray(stored.officeIps)
     ? stored.officeIps.filter((ip): ip is string => typeof ip === 'string')
     : []
+  const weekRhythm =
+    Array.isArray(stored.weekRhythm) &&
+    stored.weekRhythm.length === 5 &&
+    stored.weekRhythm.every((day) => typeof day === 'string')
+      ? stored.weekRhythm
+      : DEFAULT_SETTINGS.weekRhythm
   return {
     presenceSheets: presenceSheetsOf(stored, today),
     bikeSheetUrl: text('bikeSheetUrl'),
     presenceName: text('presenceName'),
+    weekRhythm,
     officeIps,
     officeDetection:
       typeof stored.officeDetection === 'boolean'
@@ -182,6 +195,7 @@ export function trimmed(settings: Settings): Settings {
       .sort((a, b) => a.year - b.year),
     bikeSheetUrl: settings.bikeSheetUrl.trim(),
     presenceName: settings.presenceName.trim(),
+    weekRhythm: settings.weekRhythm,
     officeIps: settings.officeIps,
     officeDetection: settings.officeDetection,
     recapMessage: settings.recapMessage.trim(),

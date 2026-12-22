@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAcceptRequest, useOfficeSightings } from '@/features/office'
+import { useSettings } from '@/features/settings'
 import { CalendarIcon } from '@/components/ui/icons'
 import { LinkButton } from '@/components/ui/LinkButton'
 import { LoadMessage } from '@/components/ui/LoadMessage'
@@ -10,6 +11,8 @@ import { paths } from '@/paths'
 import { DayPicker } from './DayPicker'
 import { formatTally, monthTally } from './monthTally'
 import { OfficeBanner } from './OfficeBanner'
+import { RhythmBanner } from './RhythmBanner'
+import { rhythmOf, rhythmPlan } from './rhythm'
 import { acceptedValue, dayForWatch, officeSuggestion } from './officeSuggestion'
 import { SaveError } from './SaveError'
 import { usePresenceMonth } from './usePresenceMonth'
@@ -17,11 +20,15 @@ import { usePresenceMonth } from './usePresenceMonth'
 export function TodayCard() {
   const now = new Date()
   const today = localIsoDate(now)
-  const { state, reload, saveDay, saving, saveError } = usePresenceMonth(
+  const { state, reload, saveDay, saveDays, saving, saveError } = usePresenceMonth(
     now.getFullYear(),
     now.getMonth(),
   )
   const day = state.status === 'ready' ? state.data.days.find((d) => d.date === today) : undefined
+  const rhythm = rhythmOf(useSettings().weekRhythm)
+  const weekPlan = rhythmPlan(state.status === 'ready' ? state.data.days : [], rhythm, today, {
+    thisWeekOnly: true,
+  })
   const sightings = useOfficeSightings()
   const suggestion =
     day?.workday && sightings ? officeSuggestion(day.value, sightings, now.getHours()) : null
@@ -74,6 +81,11 @@ export function TodayCard() {
           disabled={saving.size > 0}
         />
       )}
+      <RhythmBanner
+        plan={weekPlan}
+        onApply={() => void saveDays(weekPlan)}
+        disabled={saving.size > 0}
+      />
       {state.status === 'ready' &&
         (day?.workday ? (
           <DayPicker

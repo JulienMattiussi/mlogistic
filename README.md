@@ -31,6 +31,7 @@
 
 - Saisie du jour depuis l'accueil, journée entière ou demi-journées.
 - Vue du mois : code rapide en un tap, remplissage des jours vides, effacement du mois.
+- Semaine type (dans les réglages) : appliquée d'un tap aux jours encore vides, sur l'accueil pour la semaine, dans la vue du mois à partir d'aujourd'hui.
 - Détection du bureau par son IP publique : proposition de saisie à l'arrivée, notification en arrière-plan.
 
 **Vélo** (Sheet « Estimation indemnité vélo »)

@@ -1,6 +1,6 @@
 import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '@/App'
 import { AuthProvider } from '@/features/auth'
 import * as google from '@/features/auth/googleAuth'
@@ -79,8 +79,7 @@ it('lists the working days with their code, and saves a day picked in the list',
     'token',
     '1FakePresenceSheetForTests00000000000000000',
     november,
-    [november.days[1]],
-    { kind: 'full', code: 'T' },
+    [{ day: november.days[1], value: { kind: 'full', code: 'T' } }],
   )
   expect(await screen.findByRole('button', { name: /lundi 2 : Télétravail/ })).toBeVisible()
 })
@@ -193,4 +192,59 @@ it('shows the month read before at once, then reads it again', async () => {
   expect(await screen.findByRole('button', { name: /lundi 2 : Présentiel/ })).toBeVisible()
   expect(screen.queryByText('Lecture du Sheet...')).toBeNull()
   expect(api.loadPresenceMonth).toHaveBeenCalledTimes(2)
+})
+
+describe('the usual week', () => {
+  const T = { kind: 'full', code: 'T' } as const
+  const P_T = { kind: 'half', morning: 'P', afternoon: 'T' } as const
+  const day = (date: string) => november.days.find((candidate) => candidate.date === date)!
+
+  beforeEach(() => {
+    saveSettings({
+      ...DEFAULT_SETTINGS,
+      presenceSheets: [{ year: 2026, url: SHEET }],
+      weekRhythm: ['P', '', 'T', '', 'P/T'],
+    })
+  })
+
+  it('offers on the home screen to fill this week’s empty days', async () => {
+    window.location.hash = ''
+    renderApp()
+
+    const today = await screen.findByRole('region', { name: 'Aujourd’hui' })
+    await userEvent.click(
+      await within(today).findByRole('button', { name: 'Appliquer ma semaine type' }),
+    )
+
+    expect(api.savePresenceDays).toHaveBeenCalledWith('token', expect.any(String), november, [
+      { day: day('2026-11-04'), value: T },
+      { day: day('2026-11-06'), value: P_T },
+    ])
+    expect(within(today).queryByRole('button', { name: 'Appliquer ma semaine type' })).toBeNull()
+  })
+
+  it('fills the month’s empty days from today on, once confirmed', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderApp()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Appliquer ma semaine type' }))
+
+    expect(window.confirm).toHaveBeenCalledWith(
+      'Appliquer ta semaine type aux 11 jours vides à partir d’aujourd’hui ?',
+    )
+    const [, , , writes] = vi.mocked(api.savePresenceDays).mock.calls[0]!
+    expect(writes.map(({ day }) => day.date)).not.toContain('2026-11-02')
+    expect(writes.map(({ day }) => day.date)).not.toContain('2026-11-11')
+    expect(
+      await screen.findByRole('button', { name: /vendredi 6 : Matin : Présentiel/ }),
+    ).toBeVisible()
+  })
+})
+
+it('offers no usual week when none is set', async () => {
+  window.location.hash = ''
+  renderApp()
+  const today = await screen.findByRole('region', { name: 'Aujourd’hui' })
+  await within(today).findByRole('button', { name: 'Présentiel' })
+  expect(screen.queryByRole('button', { name: 'Appliquer ma semaine type' })).toBeNull()
 })

@@ -42,17 +42,22 @@ export function usePresenceMonth(year: number, month: number) {
   }, [reload])
 
   /** Written at once (all or none), shown before the sheet answers, put back if it fails. */
-  const saveDays = async (dates: IsoDate[], value: DayValue) => {
+  const saveDays = async (wanted: ReadonlyMap<IsoDate, DayValue>) => {
     if (state.status !== 'ready' || !spreadsheetId) return
     const before = state.data
-    const wanted = new Set(dates)
-    const days = before.days.filter((candidate) => wanted.has(candidate.date))
-    if (days.length === 0) return
-    setSaving(wanted)
+    const writes = before.days.flatMap((day) => {
+      const value = wanted.get(day.date)
+      return value ? [{ day, value }] : []
+    })
+    if (writes.length === 0) return
+    setSaving(new Set(wanted.keys()))
     setSaveError(null)
-    setData({ ...before, days: before.days.map((d) => (wanted.has(d.date) ? { ...d, value } : d)) })
+    setData({
+      ...before,
+      days: before.days.map((d) => ({ ...d, value: wanted.get(d.date) ?? d.value })),
+    })
     try {
-      await savePresenceDays(await getToken(), spreadsheetId, before, days, value)
+      await savePresenceDays(await getToken(), spreadsheetId, before, writes)
     } catch (error) {
       setData(before)
       setSaveError(messageOf(error))
@@ -60,7 +65,7 @@ export function usePresenceMonth(year: number, month: number) {
       setSaving(NONE)
     }
   }
-  const saveDay = (date: IsoDate, value: DayValue) => saveDays([date], value)
+  const saveDay = (date: IsoDate, value: DayValue) => saveDays(new Map([[date, value]]))
 
   return { state, reload: reloadAll, refresh, saveDay, saveDays, saving, saveError }
 }

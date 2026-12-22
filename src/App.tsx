@@ -1,7 +1,7 @@
 import { LoginScreen, useAuth, type GoogleUser } from '@/features/auth'
 import { BikeScreen, RecapPreview } from '@/features/bike'
 import { useOfficeWatchSync } from '@/features/office'
-import { MonthScreen } from '@/features/presence'
+import { MonthScreen, RhythmField } from '@/features/presence'
 import { SettingsScreen, useSettingsSync, useThemeSync } from '@/features/settings'
 import { HomeScreen } from '@/components/home/HomeScreen'
 import { Screen } from '@/components/ui/Screen'
@@ -16,6 +16,7 @@ function screenFor(route: string, user: GoogleUser) {
       <SettingsScreen
         user={user}
         renderRecapPreview={(message, name) => <RecapPreview message={message} name={name} />}
+        renderRhythmField={(value, onChange) => <RhythmField value={value} onChange={onChange} />}
       />
     )
   }
