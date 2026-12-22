@@ -20,8 +20,9 @@ export function RhythmField({ value, onChange }: Props) {
         Ma semaine type
       </p>
       <p className="text-sm text-muted">
-        Proposée sur l’accueil pour les jours vides de la semaine, et dans « Tout le mois ». Rien
-        n’est écrit sans ton accord. Un jour vide : il varie.
+        Tes semaines se ressemblent (bureau le mardi, télétravail le vendredi...) ? Note-les ici :
+        tes jours vides se remplissent ensuite en un geste, depuis l’accueil pour la semaine ou
+        depuis « Tout le mois ». Laisse vide un jour qui change d’une semaine à l’autre.
       </p>
       {WEEKDAYS.map((weekday, index) => (
         <DayPickerRow

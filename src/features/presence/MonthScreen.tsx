@@ -23,8 +23,8 @@ import { usePresenceMonth } from './usePresenceMonth'
 /**
  * The month, a day per row (`MonthDayRow`), the quick-fill code top right.
  * The empty pastille by the month's name fills every working day left empty;
- * the buttons under the list apply the usual week (empty days from today
- * on) or empty them all.
+ * the button under it applies the usual week (empty days from today on), the
+ * one under the list empties them all.
  */
 export function MonthScreen() {
   const { shown, slide, go } = useShownMonth()
@@ -83,6 +83,20 @@ export function MonthScreen() {
           </button>
         )}
       </MonthNav>
+      {plan.size > 0 && (
+        <Button
+          size="sm"
+          className="shrink-0 self-center"
+          disabled={busy}
+          onClick={() => {
+            const question = `Appliquer ta semaine type aux ${plural(plan.size, 'jour vide', 'jours vides')} à partir d’aujourd’hui ?`
+            if (window.confirm(question)) void saveDays(plan)
+          }}
+        >
+          <RepeatIcon />
+          Appliquer ma semaine type
+        </Button>
+      )}
       <LoadMessage state={state} onRetry={reload} />
       <SaveError message={saveError} onReload={reload} />
       {state.status === 'ready' && (
@@ -91,38 +105,22 @@ export function MonthScreen() {
           shown={shown}
           slide={slide}
           footer={
-            (plan.size > 0 || filled.length > 0) && (
-              <div className="flex shrink-0 flex-wrap justify-center gap-2">
-                {plan.size > 0 && (
-                  <Button
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      const question = `Appliquer ta semaine type aux ${plural(plan.size, 'jour vide', 'jours vides')} à partir d’aujourd’hui ?`
-                      if (window.confirm(question)) void saveDays(plan)
-                    }}
-                  >
-                    <RepeatIcon />
-                    Appliquer ma semaine type
-                  </Button>
-                )}
-                {filled.length > 0 && (
-                  <Button
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      setAll(
-                        filled,
-                        { kind: 'empty' },
-                        `Effacer les ${plural(filled.length, 'jour saisi', 'jours saisis')} du mois ?`,
-                      )
-                    }
-                  >
-                    <EraseIcon />
-                    Effacer tout le mois
-                  </Button>
-                )}
-              </div>
+            filled.length > 0 && (
+              <Button
+                size="sm"
+                className="shrink-0 self-center"
+                disabled={busy}
+                onClick={() =>
+                  setAll(
+                    filled,
+                    { kind: 'empty' },
+                    `Effacer les ${plural(filled.length, 'jour saisi', 'jours saisis')} du mois ?`,
+                  )
+                }
+              >
+                <EraseIcon />
+                Effacer tout le mois
+              </Button>
             )
           }
           renderDay={(day) => (

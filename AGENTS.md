@@ -152,7 +152,7 @@ ou bouton retour d'Android) avec des changements demande confirmation
   les jours ouvrés **vides à partir d'aujourd'hui** (`rhythmPlan`, pur), jamais
   un jour déjà saisi ni un jour passé, jamais seule : sur l'accueil, un encart
   liste les jours de la semaine qu'elle remplirait et « Appliquer ma semaine
-  type » les écrit ; dans la vue du mois, le même bouton sous la liste, après
+  type » les écrit ; dans la vue du mois, le même bouton sous le nom du mois, après
   confirmation, pour le reste du mois affiché. Une semaine à cheval sur deux
   mois : l'accueil ne remplit que le mois en cours. La détection du bureau
   corrige ensuite les exceptions (un `P` prérempli sans passage au bureau).
